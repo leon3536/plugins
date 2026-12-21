@@ -38,6 +38,19 @@ Only after all four come up empty, build with
 and needs a token file before anyone sees it. The build prints the same
 warning. Never invent a palette and present it as the brand.
 
+## The level of finish
+
+Work at high effort on the look by default. Do not wait to be asked. Read
+`references/polish.md` before writing the first slide. In short:
+
+- Gradients, shading, soft texture, and a slide number watermark are on by
+  default. Leave them on unless the brand forbids them.
+- Tune the palette so one colour leads and the rest support it.
+- Build the fonts into the file.
+- Give any slide that explains something a drawing that moves, and make the
+  motion be the explanation.
+- Screenshot every slide and look at it before handing the deck over.
+
 ## When to use it, and when not to
 
 Use it when the deliverable needs to be a link, when the argument has a
@@ -229,6 +242,7 @@ and `references/fit-and-scroll.md` explain each one.
 
 - Tokens point at the host brand's file, not the placeholder. The build warns.
 - Every slide has a `data-title`. A blank one leaves a hole in the dot rail.
+- Every slide looked at in a screenshot, against the list in `references/polish.md`.
 - One heading per slide. `smoke.mjs` warns when there are more.
 - `fit-check.mjs` clean at 1366x625 and 1920x1200, the two hostile extremes.
 - The file opens from disk with the network off.
@@ -241,6 +255,7 @@ and `references/fit-and-scroll.md` explain each one.
 | File | Read it when |
 |---|---|
 | `references/react-api.md` | Writing a deck. Every component, prop, and hook. |
+| `references/polish.md` | Every deck, before the first slide. Palette, texture, fonts, moving drawings. |
 | `references/motion.md` | Choosing or tuning a move. The catalog and the budget. |
 | `references/tools.md` | The slide buttons: editing, saving, notes, bringing edits back. |
 | `references/authoring.md` | Structuring the argument, canvas rhythm, content budgets. |

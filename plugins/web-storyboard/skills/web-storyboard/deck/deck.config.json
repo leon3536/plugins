@@ -15,6 +15,8 @@
 
   "//tools": "The buttons on every slide. true, false, or a list such as [\"fullscreen\", \"notes\"].",
   "tools": true,
+  "numbers": true,
+  "texture": true,
 
   "//edits": "Optional. A JSON file of browser edits to build in. See references/tools.md.",
   "edits": null,

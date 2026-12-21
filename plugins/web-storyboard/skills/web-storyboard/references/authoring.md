@@ -56,13 +56,12 @@ emphasis is gone.
 
 ### Title
 
-React: `<Slide canvas="deep">` with `<Rail>`, `<Watermark>`, `<Blob>`, `<Kicker>`, `<Title>`, `<Lead>`, `<Chips>`.
+React: `<Slide canvas="deep">` with `<Rail>`, `<Blob>`, `<Kicker>`, `<Title>`, `<Lead>`, `<Chips>`.
 
 
 ```html
 <section class="sb-slide sb-c-deep" data-title="Title">
   <span class="sb-rail" aria-hidden="true"></span>
-  <div class="sb-wm" data-parallax="0.2" aria-hidden="true">01</div>
   <div class="sb-blob" data-parallax="0.35" aria-hidden="true"
        style="width:640px;height:640px;background:rgba(147,168,255,.30);left:-130px;top:-110px"></div>
   <div class="sb-inner">
@@ -76,7 +75,9 @@ React: `<Slide canvas="deep">` with `<Rail>`, `<Watermark>`, `<Blob>`, `<Kicker>
 </section>
 ```
 
-Two decorative layers maximum. `.sb-wm` is the ghost numeral, `.sb-blob` is a
+The glows, texture, and slide number are automatic. On top of them, two
+decorative layers maximum: `.sb-wm` is a hand-placed numeral that replaces the
+automatic one, `.sb-blob` is a
 blurred colour field. Both are clipped by the slide, so neither can cause a
 horizontal scrollbar.
 

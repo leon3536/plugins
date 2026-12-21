@@ -19,7 +19,7 @@ import {
   Grid, Panel, List, Item,
   Stat, StatRow, Mid,
   Flow, FlowCol, FlowBox, Arrow,
-  Blob, Watermark, Rail,
+  Blob, Rail, Art, useLoop, gsap,
   Underline, Quote, Table, Meter, Badge,
 } from "../react/storyboard.jsx";
 
@@ -39,6 +39,35 @@ const STEPS = [
   { tag: "04", head: "Verify at the extremes.", lead: "1366x625 and 1920x1200 are the two hostile viewports. Clean there, clean anywhere." },
 ];
 
+/* A moving drawing. It loops only while it is on screen, and `still` names the
+   frame to show when the viewer has asked for less motion. */
+function Gather() {
+  const ref = useLoop((tl, el) => {
+    const q = gsap.utils.selector(el);
+    tl.fromTo(q(".card"), { x: (i) => (i - 2) * 72, y: (i) => Math.abs(i - 2) * 9, rotation: (i) => (i - 2) * 7, opacity: 0, transformOrigin: "50% 50%" }, { opacity: 1, duration: 0.4, stagger: 0.08 })
+      .to(q(".card"), { x: 0, y: 0, rotation: 0, duration: 0.9, ease: "power3.inOut", stagger: 0.07 }, "+=.7")
+      .fromTo(q(".glow"), { opacity: 0, scale: 0.7, transformOrigin: "50% 50%" }, { opacity: 0.5, scale: 1, duration: 0.5 }, "-=.3")
+      .addLabel("done")
+      .to({}, { duration: 1.8 })
+      .to(q(".card, .glow"), { opacity: 0, duration: 0.3 });
+  }, { still: "done" });
+  return (
+    <Art ref={ref} style={{ aspectRatio: "420/170" }}>
+      <svg viewBox="0 0 420 170">
+        <circle className="glow" cx="210" cy="85" r="78" fill="var(--sb-action)" opacity="0" />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <g key={i} className="card">
+            <rect x="162" y="54" width="96" height="62" rx="9" fill="var(--sb-surface)" stroke="var(--sb-surface-line)" />
+            <rect x="173" y="66" width="46" height="7" rx="3.5" fill="var(--sb-accent-light)" />
+            <rect x="173" y="81" width="72" height="5" rx="2.5" fill="var(--sb-surface-line)" />
+            <rect x="173" y="93" width="58" height="5" rx="2.5" fill="var(--sb-surface-line)" />
+          </g>
+        ))}
+      </svg>
+    </Art>
+  );
+}
+
 function Deck() {
   return (
     <Storyboard title="Web Storyboard">
@@ -52,7 +81,6 @@ function Deck() {
 Press E now and change a word in the title. That is the fastest way to show what is different about this format.`}
       >
         <Rail />
-        <Watermark>01</Watermark>
         <Blob size={640} x="-130px" y="-110px" />
         <Kicker>Web storyboard</Kicker>
         <Title>
@@ -91,10 +119,13 @@ Press E now and change a word in the title. That is the fastest way to show what
       <Slide canvas="dark" title="The prize" width="narrow">
         <Kicker>What changes</Kicker>
         <Head>The deck stops being a file people lose.</Head>
-        <Stat value={1} suffix=" file" />
-        <Caption>
-          Self-contained. Opens from disk with the network off. Prints to PDF as a fallback.
-        </Caption>
+        <Grid cols={2} reveal={false}>
+          <div>
+            <Stat value={1} suffix=" file" />
+            <Note>Self-contained. Opens from disk with the network off. Prints to PDF as a fallback.</Note>
+          </div>
+          <Gather />
+        </Grid>
         <StatRow>
           <div>
             <Mid>Zero</Mid>
@@ -114,7 +145,7 @@ Press E now and change a word in the title. That is the fastest way to show what
       {/* ---- 4. The walk. One per deck, four panels maximum. -------------- */}
       <Walk canvas="deep" title="How to build one" notes="Each panel is one arrow press. Let a panel settle before talking over it.">
         {STEPS.map((s, i) => (
-          <WalkPanel key={s.tag} ghost={s.tag} progress={`${i + 1} / ${STEPS.length} · keep scrolling`} notes={s.notes}>
+          <WalkPanel key={s.tag} progress={`${i + 1} / ${STEPS.length} · keep scrolling`} notes={s.notes}>
             <Chips reveal={false}>
               <Chip action>{s.tag}</Chip>
             </Chips>
@@ -268,7 +299,6 @@ Press E now and change a word in the title. That is the fastest way to show what
 
       {/* ---- 9. Close. Same canvas as the open, so the deck feels bounded. */}
       <Slide canvas="deep" title="Navigating">
-        <Watermark>10</Watermark>
         <Kicker>How to read this</Kicker>
         <Head>Scroll it, or drive it.</Head>
         <Grid cols={2}>

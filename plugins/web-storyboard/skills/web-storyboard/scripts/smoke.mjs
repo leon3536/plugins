@@ -40,6 +40,20 @@ const win = new Window({
 const errs = [];
 win.addEventListener("error", (e) => errs.push(e.message || String(e)));
 
+/* happy-dom has no canvas drawing and no SVG transform lists, and GSAP and
+   canvas illustrations use both. Without these stand-ins, every deck with a
+   drawing would report errors that no browser has. */
+const anything = () => new Proxy(function () {}, {
+  get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === "data" ? [] : anything()),
+  apply: () => anything(),
+  set: () => true,
+});
+win.HTMLCanvasElement.prototype.getContext = () => anything();
+Object.defineProperty(win.SVGElement.prototype, "transform", {
+  configurable: true,
+  get: () => ({ baseVal: { numberOfItems: 0, consolidate: () => null } }),
+});
+
 /* Write the shell without scripts, then eval each inline script in order.
    happy-dom 14 executed scripts written through document.write. happy-dom 20
    does not, and fails silently, which reads as "the runtime is broken" rather

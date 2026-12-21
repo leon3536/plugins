@@ -53,6 +53,8 @@
 /* scroll-behavior stays auto on purpose. The runtime owns scroll animation.
    Setting it to smooth here makes CSS and JS fight and produces stutter. */
 html{scroll-behavior:auto; -webkit-text-size-adjust:100%}
+/* An edit that changes a slide's line count must not scroll the deck. */
+html,body{overflow-anchor:none}
 
 body{
   font-family:var(--sb-font, system-ui, -apple-system, "Segoe UI", sans-serif);
@@ -119,7 +121,7 @@ body{
   padding:var(--sb-pad-top) var(--sb-pad-x) var(--sb-pad-y);
   overflow:clip;
   isolation:isolate;
-  background:var(--sb-canvas);
+  background:var(--sb-backdrop);
   color:var(--sb-fg);
 }
 
@@ -247,7 +249,7 @@ body{
 .sb-flow{display:flex; align-items:center; gap:var(--sb-gap); margin-top:calc(2 * var(--sb-fit)); flex-wrap:wrap}
 .sb-flow-col{display:flex; flex-direction:column; gap:calc(.8 * var(--sb-fit)); flex:1 1 0; min-width:200px}
 .sb-flow-box{background:var(--sb-surface, #fff); color:var(--sb-ink, #101014); border:1px solid var(--sb-surface-line, #e4e4ec);
-  border-radius:8px; padding:calc(1.1 * var(--sb-fit)); font-size:var(--sb-body); line-height:1.4}
+  border-radius:8px; padding:max(11px, calc(1.1 * var(--sb-fit))) max(13px, calc(1.2 * var(--sb-fit))); font-size:var(--sb-body); line-height:1.4}
 .sb-arrow{flex:0 0 auto; font-size:calc(2 * var(--sb-fit)); font-weight:700; color:var(--sb-accent)}
 
 /* --------------------------- horizontal walk -----------------------------
@@ -277,9 +279,9 @@ body{
   width:100%; justify-self:stretch;
   height:100vh; height:100svh;
   overflow:hidden;
-  background:var(--sb-canvas);
+  background:var(--sb-backdrop);
 }
-.sb-walk-track{display:flex; width:100%; height:100%; will-change:transform}
+.sb-walk-track{display:flex; width:100%; height:100%; will-change:transform; position:relative; z-index:1}
 .sb-walk-panel{
   flex:0 0 100vw; height:100%;
   display:grid; place-items:center;
@@ -459,6 +461,115 @@ html.sb-js [data-reveal].sb-in{opacity:1; transform:none; will-change:auto}
   .sb-panel:hover{transform:translateY(-3px); box-shadow:var(--sb-elev-hover, 0 6px 26px rgba(90,110,200,.20))}
 }
 
+/* ------------------------------ atmosphere -------------------------------
+   What makes a slide look lit instead of filled: two soft glows, line texture,
+   film grain, and the slide number as a watermark. All on by default and all
+   built from the tokens, so a brand gets them without extra work.
+
+   The glows move and the texture changes from one slide to the next, which is
+   what stops a deck from looking stamped. Override per slide with
+   sb-tex-topo, -silk, -dots, -arcs, or -none, or --sb-glow-a / --sb-glow-b.
+   ------------------------------------------------------------------------ */
+
+.sb-slide{
+  --sb-glow-a: color-mix(in srgb, var(--sb-glow-1, var(--sb-accent)) var(--sb-glow-amt), transparent);
+  --sb-glow-b: color-mix(in srgb, var(--sb-glow-2, var(--sb-action, var(--sb-accent))) var(--sb-glow-amt), transparent);
+  --sb-glow-amt: 24%;
+  --sb-ax:88%; --sb-ay:-4%; --sb-bx:4%; --sb-by:108%;
+  --sb-backdrop:
+    var(--sb-grain, none),
+    radial-gradient(58vmax 46vmax at var(--sb-ax) var(--sb-ay), var(--sb-glow-a), transparent 72%),
+    radial-gradient(52vmax 40vmax at var(--sb-bx) var(--sb-by), var(--sb-glow-b), transparent 72%),
+    var(--sb-canvas);
+  --sb-tex:var(--sb-tex-topo); --sb-tex-size:cover; --sb-tex-amt:13%;
+}
+:is(.sb-c-light,.sb-c-white){--sb-glow-amt:13%; --sb-tex-amt:9%}
+.sb-slide:nth-of-type(4n+2){--sb-ax:102%; --sb-ay:96%; --sb-bx:12%; --sb-by:-12%; --sb-tex:var(--sb-tex-silk)}
+.sb-slide:nth-of-type(4n+3){--sb-ax:70%; --sb-ay:-14%; --sb-bx:104%; --sb-by:104%; --sb-tex:radial-gradient(circle, #000 1.3px, transparent 1.8px); --sb-tex-size:26px 26px; --sb-tex-amt:18%}
+.sb-slide:nth-of-type(4n+4){--sb-ax:98%; --sb-ay:18%; --sb-bx:38%; --sb-by:116%; --sb-tex:repeating-radial-gradient(circle at 100% 0, transparent 0 43px, #000 44px 45px)}
+.sb-slide.sb-tex-topo{--sb-tex:var(--sb-tex-topo); --sb-tex-size:cover}
+.sb-slide.sb-tex-silk{--sb-tex:var(--sb-tex-silk); --sb-tex-size:cover}
+.sb-slide.sb-tex-dots{--sb-tex:radial-gradient(circle, #000 1.3px, transparent 1.8px); --sb-tex-size:26px 26px}
+.sb-slide.sb-tex-arcs{--sb-tex:repeating-radial-gradient(circle at 100% 0, transparent 0 43px, #000 44px 45px); --sb-tex-size:cover}
+
+/* Fades out toward the text, so line work never runs behind a sentence. */
+.sb-slide:not(.sb-walk)::before,.sb-walk-vp::before{
+  content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+  background:color-mix(in srgb, var(--sb-fg) var(--sb-tex-amt), transparent);
+  -webkit-mask:var(--sb-tex) center/var(--sb-tex-size), linear-gradient(100deg, transparent 22%, #000 96%);
+  mask:var(--sb-tex) center/var(--sb-tex-size), linear-gradient(100deg, transparent 22%, #000 96%);
+  -webkit-mask-composite:source-in; mask-composite:intersect;
+}
+:is(.sb-tex-none,[data-sb-texture="off"] .sb-slide)::before,:is(.sb-tex-none,[data-sb-texture="off"] .sb-slide) .sb-walk-vp::before{content:none}
+
+/* Slide number. A CSS counter, so it is right after any reorder. */
+body{counter-reset:sb-slide}
+.sb-slide{counter-increment:sb-slide}
+.sb-slide:not(.sb-walk)::after,.sb-walk-vp::after{
+  content:counter(sb-slide, decimal-leading-zero);
+  position:absolute; right:calc(3.4 * var(--sb-fit) + 14px); bottom:-.13em; z-index:0; pointer-events:none; user-select:none;
+  font:var(--sb-head-weight, 700) clamp(130px, calc(27 * var(--sb-fit)), 520px)/.86 var(--sb-font-head, var(--sb-font, sans-serif));
+  letter-spacing:-.06em; font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--sb-num, var(--sb-accent)) var(--sb-num-amt, 22%), transparent), transparent 88%);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+}
+:is(.sb-c-light,.sb-c-white){--sb-num-amt:14%}
+.sb-slide:has(> .sb-wm)::after,.sb-nonum::after,.sb-nonum .sb-walk-vp::after,
+[data-sb-numbers="off"] .sb-slide::after,[data-sb-numbers="off"] .sb-walk-vp::after{content:none}
+
+/* ------------------------------- surfaces --------------------------------
+   Light comes from the top left: a tint of the panel's own icon colour, a lit
+   top edge, and a shadow in two layers.
+   ------------------------------------------------------------------------ */
+
+.sb-panel,.sb-flow-box{
+  --sb-tint:var(--sb-ico, var(--sb-accent-light, #3a2fd0));
+  background:linear-gradient(155deg, color-mix(in srgb, var(--sb-tint) var(--sb-tint-amt, 8%), var(--sb-surface, #fff)), var(--sb-surface, #fff) 58%);
+  box-shadow:inset 0 1px 0 color-mix(in srgb, #fff var(--sb-edge, 60%), transparent), var(--sb-elev, 0 0 18px rgba(90,110,200,.14));
+}
+.sb-panel-flat{box-shadow:inset 0 1px 0 color-mix(in srgb, #fff var(--sb-edge, 60%), transparent)}
+.sb-flow-box{border-radius:calc(var(--sb-radius) * .75)}
+.sb-flow-box .sb-caption{color:var(--sb-muted-light, #55524f)}
+.sb-ico{width:max-content; padding:calc(.7 * var(--sb-fit)); border-radius:calc(var(--sb-radius) * .8);
+  border:1px solid color-mix(in srgb, currentColor 24%, transparent);
+  background:linear-gradient(150deg, color-mix(in srgb, currentColor 26%, transparent), color-mix(in srgb, currentColor 6%, transparent))}
+.sb-tablewrap{border:1px solid var(--sb-surface-line, #e4e4ec); box-shadow:var(--sb-elev, 0 0 18px rgba(90,110,200,.14))}
+.sb-table thead{background:linear-gradient(90deg, color-mix(in srgb, var(--sb-accent) 14%, transparent), color-mix(in srgb, var(--sb-accent) 3%, transparent))}
+.sb-chip{border-radius:99px; border:1px solid color-mix(in srgb, currentColor 28%, transparent)}
+.sb-kicker::before{content:""; display:inline-block; vertical-align:.28em; width:2.2em; height:2px; margin-right:.9em; border-radius:2px;
+  background:var(--sb-gradient, currentColor)}
+.sb-punch{width:fit-content; padding:.6em 1.1em .6em 1em; border-left:4px solid; border-radius:4px 14px 14px 4px;
+  background:linear-gradient(90deg, color-mix(in srgb, currentColor 13%, transparent), color-mix(in srgb, currentColor 3%, transparent))}
+
+/* Titles catch a little of the accent. The fill is transparent, not the
+   colour, so currentColor and the caret still work in edit mode. */
+.sb-slide :is(h1,h2){padding-bottom:.08em; caret-color:var(--sb-fg);
+  background:linear-gradient(96deg, var(--sb-fg) 40%, color-mix(in srgb, var(--sb-fg) 62%, var(--sb-accent)) 100%);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent}
+.sb-slide .sb-underline{-webkit-text-fill-color:currentColor}
+::selection{-webkit-text-fill-color:currentColor}
+@media (forced-colors:active){.sb-slide :is(h1,h2),.sb-slide *{-webkit-text-fill-color:currentColor}}
+
+/* The arrow is a line with something travelling along it. */
+.sb-arrow{position:relative; width:max(30px, calc(3.4 * var(--sb-fit))); height:2px; font-size:0; border-radius:2px;
+  background:linear-gradient(90deg, color-mix(in srgb, var(--sb-accent) 15%, transparent), var(--sb-accent))}
+.sb-arrow::before{content:""; position:absolute; right:0; top:50%; width:9px; height:9px; rotate:45deg; translate:0 -50%;
+  border:solid var(--sb-accent); border-width:2px 2px 0 0}
+.sb-arrow::after{content:""; position:absolute; left:0; top:50%; width:100%; height:9px; margin-top:-4.5px; opacity:0;
+  background:radial-gradient(circle at 4.5px 50%, var(--sb-accent) 4px, transparent 4.8px) no-repeat; filter:drop-shadow(0 0 5px var(--sb-accent))}
+
+/* A stage for a drawing, on any canvas. */
+.sb-art{position:relative; overflow:hidden; border-radius:var(--sb-radius); border:1px solid color-mix(in srgb, var(--sb-art-fg, #fff) 14%, transparent);
+  background:var(--sb-art-bg, radial-gradient(120% 130% at 15% 0%, #2a2a55, #15152c 60%, #0c0c1c)); color:var(--sb-art-fg, #fff);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12), var(--sb-elev, 0 10px 30px -8px rgba(16,16,30,.3))}
+.sb-art > svg{display:block; width:100%; height:100%}
+.sb-panel > .sb-art{margin-bottom:calc(1.3 * var(--sb-fit)); border-radius:calc(var(--sb-radius) * .7); box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+
+@media (prefers-reduced-motion: no-preference){
+  .sb-arrow::after{animation:sb-travel 2.2s cubic-bezier(.5,0,.4,1) infinite}
+  @keyframes sb-travel{0%{transform:translateX(0); opacity:0} 18%{opacity:1} 70%{opacity:1} 88%,100%{transform:translateX(calc(100% - 9px)); opacity:0}}
+}
+
 /* ---------------------------- responsive --------------------------------- */
 
 @media (max-width:920px){
@@ -485,6 +596,7 @@ html.sb-js [data-reveal].sb-in{opacity:1; transform:none; will-change:auto}
    ------------------------------------------------------------------------ */
 
 @media print{
+  .sb-arrow::after{animation:none}
   .sb-progress,.sb-dots,.sb-hud,.sb-hint,.sb-tools,.sb-editbar,.sb-sheet,.sb-toast{display:none !important}
   .sb-slide{min-height:auto; height:auto; break-after:page; page-break-after:always}
   .sb-walk{height:auto}
