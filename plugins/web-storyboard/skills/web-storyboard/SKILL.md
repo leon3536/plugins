@@ -74,6 +74,23 @@ at all, and produces an 85 kB file instead of 415 kB. Both modes emit the same
 class names, so the same scripts verify either one and switching modes never
 means rewriting a deck.
 
+### Keep the deck outside the skill folder
+
+A deck can live in any folder. Give it its own `deck.config.json`, whose paths
+are relative to that file, and import from the package name:
+
+```
+import { Slide, Grid, Panel } from "web-storyboard";
+import photo from "./photo.jpg";      // inlined as a data URI
+
+node scripts/build.mjs --config /path/to/deck.config.json
+node scripts/smoke.mjs /path/to/deck.config.json
+node scripts/fit-check.mjs /path/to/deck.config.json
+node scripts/tools-check.mjs /path/to/deck.config.json
+```
+
+Do this for any real deck, so that updating the skill never overwrites it.
+
 ## The model
 
 One file. No network at runtime.

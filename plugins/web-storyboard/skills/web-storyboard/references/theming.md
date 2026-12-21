@@ -37,7 +37,8 @@ unzip -p deck.pptx ppt/theme/theme1.xml
 
 | Theme entry | Token |
 |---|---|
-| `a:majorFont` / `a:minorFont` | `--sb-font` |
+| `a:majorFont` | `--sb-font-head` |
+| `a:minorFont` | `--sb-font` |
 | `a:accent1` | `--sb-accent-light` and `--sb-accent-dark` |
 | `a:accent2` | `--sb-action` |
 | `a:dk1` | `--sb-ink` |
@@ -78,6 +79,7 @@ specifies and leave the rest.
 | Token | Used for |
 |---|---|
 | `--sb-font`, `--sb-mono` | Body type, and the mono used by kickers, chips, labels, and HUD |
+| `--sb-font-head`, `--sb-head-weight` | Optional. Heading and stat face, and its weight. Default: `--sb-font` at 600 |
 | `--sb-bg` | Page background behind everything |
 | `--sb-canvas-deep` / `-dark` / `-light` / `-white` | The four slide canvases. Any background value, gradients included |
 | `--sb-fg-dark`, `--sb-muted-dark`, `--sb-line-dark`, `--sb-accent-dark` | Foreground set on dark canvases |
@@ -176,3 +178,19 @@ grep -oE "#[0-9a-fA-F]{3,8}" dist/index.html | sort -u | head -40
 Every hex in that list should be traceable to the token file. Any hex that came
 from a component or a slide is a bug: move it into the tokens, then reference
 it.
+
+## Type size for a room
+
+The default scale suits a link read on a laptop. For a deck shown on a
+projector, raise the scale in the token file. Use `html:root` so it beats the
+skill's own `:root`, which loads later:
+
+```css
+html:root{
+  --sb-body: clamp(15px, calc(1.55 * var(--sb-fit)), 31px);
+  --sb-lead: clamp(17px, calc(1.95 * var(--sb-fit)), 38px);
+}
+```
+
+Run `fit-check.mjs` again afterwards. Bigger type is the quickest way to
+overload a slide.

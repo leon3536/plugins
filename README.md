@@ -71,6 +71,17 @@ node scripts/tools-check.mjs           # edit, save, notes, and full screen work
 
 `SKILL.md` is the guide Claude follows. The `references` folder has the detail.
 
+### Changes in 2.1.0
+
+Found by converting a real 34-slide PowerPoint deck.
+
+- A deck can live outside the skill folder: `import ... from "web-storyboard"`
+  and pass its config path to every script.
+- Images and fonts imported by a deck are inlined into the file.
+- Headings can use their own typeface and weight: `--sb-font-head` and
+  `--sb-head-weight`.
+- A panel placed straight after a heading now has space above it.
+
 ### Changes in 2.0.0
 
 - New: edit, full screen, and notes buttons on every slide, and a check for them.

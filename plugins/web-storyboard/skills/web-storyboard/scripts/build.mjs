@@ -84,6 +84,13 @@ async function bundleJsx(entry) {
     /* The oldest browsers with color-mix(), which the CSS already needs. */
     target: ["chrome111", "safari16.4", "firefox113"],
     define: { "process.env.NODE_ENV": '"production"' },
+    /* Images imported by a deck go into the file as data URLs, or the result
+       would depend on files it does not carry. */
+    loader: { ".jpg": "dataurl", ".jpeg": "dataurl", ".png": "dataurl", ".webp": "dataurl", ".gif": "dataurl", ".svg": "dataurl", ".woff2": "dataurl" },
+    /* Lets a deck live outside this folder: import from "web-storyboard", and
+       find React and GSAP in this folder's node_modules. */
+    alias: { "web-storyboard": join(SKILL, "react", "storyboard.jsx") },
+    nodePaths: [join(SKILL, "node_modules")],
     write: false,
     logLevel: "warning",
   });

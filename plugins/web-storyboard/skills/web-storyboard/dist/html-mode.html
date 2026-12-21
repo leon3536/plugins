@@ -234,9 +234,11 @@ body{
   letter-spacing:.16em; text-transform:uppercase;
   color:var(--sb-accent); margin-bottom:calc(1.2 * var(--sb-fit));
 }
-.sb-slide h1{font-size:var(--sb-h1); font-weight:600; line-height:1.02; letter-spacing:-.03em}
-.sb-slide h2{font-size:var(--sb-h2); font-weight:600; line-height:1.07; letter-spacing:-.025em}
-.sb-slide h3{font-size:var(--sb-h3); font-weight:600; letter-spacing:-.01em}
+/* A brand with a display face sets --sb-font-head and its weight. */
+.sb-slide :is(h1,h2,h3){font-family:var(--sb-font-head, inherit)}
+.sb-slide h1{font-size:var(--sb-h1); font-weight:var(--sb-head-weight, 600); line-height:1.02; letter-spacing:-.03em}
+.sb-slide h2{font-size:var(--sb-h2); font-weight:var(--sb-head-weight, 600); line-height:1.07; letter-spacing:-.025em}
+.sb-slide h3{font-size:var(--sb-h3); font-weight:var(--sb-head-weight, 600); letter-spacing:-.01em}
 
 .sb-lead{font-size:var(--sb-lead); line-height:1.5; color:var(--sb-muted); max-width:54ch; margin-top:calc(1.4 * var(--sb-fit))}
 .sb-note{font-size:var(--sb-body); line-height:1.5; color:var(--sb-muted); max-width:74ch; margin-top:calc(1.2 * var(--sb-fit))}
@@ -295,6 +297,8 @@ body{
   border-radius:var(--sb-radius) var(--sb-radius) 0 0; background:var(--sb-gradient, linear-gradient(118deg,#3a2fd0,#6285e7))}
 .sb-panel > .sb-strip.sb-strip-action{background:var(--sb-gradient-action, linear-gradient(118deg,#788413,#b5d61e))}
 .sb-panel-flat{box-shadow:none}
+/* A panel on its own, straight after a heading, has no grid to space it. */
+.sb-inner > .sb-panel{margin-top:calc(2 * var(--sb-fit))}
 
 /* Icon on a panel. Any SVG component works; lucide-react is what the example uses. */
 .sb-ico{display:block; color:var(--sb-ico, var(--sb-accent-light, #3a2fd0)); margin-bottom:max(8px, calc(1 * var(--sb-fit)))}
@@ -312,7 +316,7 @@ body{
 
 /* ------------------------------- stats ----------------------------------- */
 
-.sb-stat{display:block; font-weight:600; font-size:var(--sb-stat); line-height:1; letter-spacing:-.02em;
+.sb-stat{display:block; font-family:var(--sb-font-head, inherit); font-weight:var(--sb-head-weight, 600); font-size:var(--sb-stat); line-height:1; letter-spacing:-.02em;
   color:var(--sb-action, var(--sb-accent)); margin-top:calc(1.4 * var(--sb-fit))}
 .sb-statrow{display:grid; grid-template-columns:repeat(3,1fr); gap:calc(2 * var(--sb-fit)); margin-top:calc(2.4 * var(--sb-fit))}
 .sb-statrow .sb-mid{display:block; font-weight:600; font-size:clamp(18px, calc(2.1 * var(--sb-fit)), 30px); letter-spacing:-.02em}
