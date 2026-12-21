@@ -281,6 +281,48 @@ export function walk({ section, viewport, track, panels, snap = false }) {
   );
 }
 
+/* --------------------------------------------------------------------- loop
+   An illustration that keeps moving while it is on screen.
+
+   `build(tl, el)` fills a repeating timeline. It plays only while the element
+   is visible, so twenty illustrations cost the same as one, and it covers the
+   panels of a walk, which a vertical ScrollTrigger would not.
+
+   Under reduced motion it holds one frame instead: `still` is a label, a time,
+   or a 0 to 1 share of the loop. Choose the frame that explains the idea.
+   -------------------------------------------------------------------------- */
+
+export function loop(el, build, opts = {}) {
+  if (!el) return null;
+  const { still = 1, repeatDelay = 0.6, threshold = 0.15, ...vars } = opts;
+  const tl = gsap.timeline({ paused: true, repeat: -1, repeatDelay, ...vars });
+  build(tl, el);
+
+  const hold = () => {
+    if (typeof still === "number" && still <= 1) tl.time(tl.duration() * still, false);
+    else tl.seek(still, false);
+    tl.pause();
+  };
+  if (prefersReduced()) {
+    hold();
+    return { tl, kill: () => tl.kill() };
+  }
+  const io = new IntersectionObserver(
+    (seen) => (seen[seen.length - 1].isIntersecting ? tl.play() : tl.pause()),
+    { threshold }
+  );
+  io.observe(el);
+  window.addEventListener("beforeprint", hold);
+  return {
+    tl,
+    kill: () => {
+      io.disconnect();
+      window.removeEventListener("beforeprint", hold);
+      tl.kill();
+    },
+  };
+}
+
 /* --------------------------------------------------------------- pinned hero
    A title that holds while its background layers separate. Use once, on the
    opening slide, or not at all.

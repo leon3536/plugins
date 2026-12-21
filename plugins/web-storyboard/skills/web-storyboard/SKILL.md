@@ -11,15 +11,15 @@ sequence. Every slide carries three translucent buttons: edit in place, full
 screen, and speaker notes. The output is static: no server, no network at
 runtime, opens from disk.
 
-**Check first:** `assets/tools.js` must exist in this skill's folder. If it does
-not, only SKILL.md was updated and the rest is still version 1. Say so, and get
-the full version 2 folder from https://github.com/leon3536/plugins before
-building.
+**Check first:** `references/polish.md` must exist in this skill's folder. If it
+does not, only SKILL.md was updated and the rest is an older version. Say so,
+and get the full folder from https://github.com/leon3536/plugins
+(`plugins/web-storyboard/skills/web-storyboard`) before building.
 
 ## Before anything else: get the brand
 
-**This skill ships no colours, no fonts, and no gradients.** Every visual value
-resolves through a `--sb-*` custom property supplied by the host. That is what
+**This skill ships no colours and no fonts.** Its gradients and textures are
+mixed from the host's own colours. Every visual value resolves through a `--sb-*` custom property supplied by the host. That is what
 makes one storyboard engine work for any brand, and it is not negotiable.
 
 Before building, resolve tokens in this order:
@@ -37,6 +37,19 @@ Only after all four come up empty, build with
 `assets/tokens.placeholder.css` and say plainly that the output is unbranded
 and needs a token file before anyone sees it. The build prints the same
 warning. Never invent a palette and present it as the brand.
+
+## The level of finish
+
+Work at high effort on the look by default. Do not wait to be asked. Read
+`references/polish.md` before writing the first slide. In short:
+
+- Gradients, shading, soft texture, and a slide number watermark are on by
+  default. Leave them on unless the brand forbids them.
+- Tune the palette so one colour leads and the rest support it.
+- Build the fonts into the file.
+- Give any slide that explains something a drawing that moves, and make the
+  motion be the explanation.
+- Screenshot every slide and look at it before handing the deck over.
 
 ## When to use it, and when not to
 
@@ -70,9 +83,26 @@ node scripts/build.mjs --config deck/deck.html.config.json
 ```
 
 That mode reads hand-written markup from `deck/slides.html`, needs no packages
-at all, and produces an 85 kB file instead of 415 kB. Both modes emit the same
+at all, and produces a 117 kB file instead of 449 kB. Both modes emit the same
 class names, so the same scripts verify either one and switching modes never
 means rewriting a deck.
+
+### Keep the deck outside the skill folder
+
+A deck can live in any folder. Give it its own `deck.config.json`, whose paths
+are relative to that file, and import from the package name:
+
+```
+import { Slide, Grid, Panel } from "web-storyboard";
+import photo from "./photo.jpg";      // inlined as a data URI
+
+node scripts/build.mjs --config /path/to/deck.config.json
+node scripts/smoke.mjs /path/to/deck.config.json
+node scripts/fit-check.mjs /path/to/deck.config.json
+node scripts/tools-check.mjs /path/to/deck.config.json
+```
+
+Do this for any real deck, so that updating the skill never overwrites it.
 
 ## The model
 
@@ -212,6 +242,7 @@ and `references/fit-and-scroll.md` explain each one.
 
 - Tokens point at the host brand's file, not the placeholder. The build warns.
 - Every slide has a `data-title`. A blank one leaves a hole in the dot rail.
+- Every slide looked at in a screenshot, against the list in `references/polish.md`.
 - One heading per slide. `smoke.mjs` warns when there are more.
 - `fit-check.mjs` clean at 1366x625 and 1920x1200, the two hostile extremes.
 - The file opens from disk with the network off.
@@ -224,6 +255,7 @@ and `references/fit-and-scroll.md` explain each one.
 | File | Read it when |
 |---|---|
 | `references/react-api.md` | Writing a deck. Every component, prop, and hook. |
+| `references/polish.md` | Every deck, before the first slide. Palette, texture, fonts, moving drawings. |
 | `references/motion.md` | Choosing or tuning a move. The catalog and the budget. |
 | `references/tools.md` | The slide buttons: editing, saving, notes, bringing edits back. |
 | `references/authoring.md` | Structuring the argument, canvas rhythm, content budgets. |

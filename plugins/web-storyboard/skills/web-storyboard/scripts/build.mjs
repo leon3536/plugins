@@ -60,6 +60,18 @@ function fill(html, marker, value) {
   return html.replace(token, () => value);
 }
 
+/* Fonts and pictures named in a token or deck stylesheet go into the file. */
+const MIME = { woff2: "font/woff2", woff: "font/woff", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml" };
+function inlineUrls(css, dir) {
+  return css.replace(/url\((["']?)(?!data:|https?:|#)([^"')]+)\1\)/g, (all, q, path) => {
+    const file = resolve(dir, path);
+    const mime = MIME[path.split(".").pop().toLowerCase()];
+    if (!mime) return all;
+    if (!existsSync(file)) throw new Error(`a stylesheet names a file that is not there: ${file}`);
+    return `url("data:${mime};base64,${readFileSync(file).toString("base64")}")`;
+  });
+}
+
 async function bundleJsx(entry) {
   let esbuild;
   try {
@@ -84,6 +96,13 @@ async function bundleJsx(entry) {
     /* The oldest browsers with color-mix(), which the CSS already needs. */
     target: ["chrome111", "safari16.4", "firefox113"],
     define: { "process.env.NODE_ENV": '"production"' },
+    /* Images imported by a deck go into the file as data URLs, or the result
+       would depend on files it does not carry. */
+    loader: { ".jpg": "dataurl", ".jpeg": "dataurl", ".png": "dataurl", ".webp": "dataurl", ".gif": "dataurl", ".svg": "dataurl", ".woff2": "dataurl" },
+    /* Lets a deck live outside this folder: import from "web-storyboard", and
+       find React and GSAP in this folder's node_modules. */
+    alias: { "web-storyboard": join(SKILL, "react", "storyboard.jsx") },
+    nodePaths: [join(SKILL, "node_modules")],
     write: false,
     logLevel: "warning",
   });
@@ -95,11 +114,11 @@ async function build() {
   const mode = cfg.mode === "html" ? "html" : "react";
 
   let html = read(join(SKILL, "assets", "template.html"));
-  const css = read(join(SKILL, "assets", "storyboard.css"));
+  const css = read(join(SKILL, "assets", "textures.css")) + read(join(SKILL, "assets", "storyboard.css"));
 
   const tokensPath = rel(cfg.tokens || "../assets/tokens.placeholder.css");
   if (!existsSync(tokensPath)) throw new Error(`tokens file not found: ${tokensPath}`);
-  const tokens = read(tokensPath);
+  const tokens = inlineUrls(read(tokensPath), dirname(tokensPath));
   if (tokensPath.endsWith("tokens.placeholder.css")) {
     console.warn(
       "[build] using PLACEHOLDER tokens. This deck has no brand. Point deck.config.json\n" +
@@ -122,12 +141,15 @@ async function build() {
     bundle = await bundleJsx(rel(cfg.jsx || "app.jsx"));
   }
 
-  const extra = cfg.extraCss ? read(rel(cfg.extraCss)) : "";
+  const extra = cfg.extraCss ? inlineUrls(read(rel(cfg.extraCss)), dirname(rel(cfg.extraCss))) : "";
 
   /* Which of the three slide buttons to show: true, false, or a list. */
   let bodyAttrs = "";
   if (cfg.tools === false) bodyAttrs = ' data-sb-tools="off"';
   else if (Array.isArray(cfg.tools)) bodyAttrs = ` data-sb-tools="${cfg.tools.join(" ").replace(/[^a-z ]/g, "") || "off"}"`;
+
+  if (cfg.numbers === false) bodyAttrs += ' data-sb-numbers="off"';
+  if (cfg.texture === false) bodyAttrs += ' data-sb-texture="off"';
 
   /* Parsed and re-serialised so a broken file fails here, not in the browser.
      The escape stops any edited text from closing the script tag. */

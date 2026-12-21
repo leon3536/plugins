@@ -12,7 +12,7 @@
    subtracted, which is wider than 16:9. Fullscreen gives the true 1920x1080.
 
    npm install -D playwright && npx playwright install chromium
-   node scripts/fit-check.mjs [--shots]
+   node scripts/fit-check.mjs [path/to/deck.config.json] [--shots]
    ========================================================================== */
 
 import { readFileSync, existsSync, mkdirSync } from "node:fs";
@@ -21,7 +21,8 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SKILL = resolve(HERE, "..");
-const cfgPath = join(SKILL, "deck", "deck.config.json");
+const given = process.argv.slice(2).find((a) => !a.startsWith("--"));
+const cfgPath = resolve(given || join(SKILL, "deck", "deck.config.json"));
 const cfg = JSON.parse(readFileSync(cfgPath, "utf8"));
 const file = resolve(dirname(cfgPath), cfg.out || "../dist/index.html");
 if (!existsSync(file)) { console.error(`[fit] no build at ${file}`); process.exit(1); }
@@ -44,7 +45,7 @@ const VIEWPORTS = [
 ];
 
 const shots = process.argv.includes("--shots");
-const shotDir = join(SKILL, "dist", "shots");
+const shotDir = join(dirname(file), "shots");
 if (shots) mkdirSync(shotDir, { recursive: true });
 
 /* Some environments ship a Chromium that playwright did not download itself,

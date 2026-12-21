@@ -66,14 +66,18 @@ check(perSlide.every((n) => n === 3), `three buttons on each of ${count} slides`
 /* ---- edit ---- */
 const heading = slides.nth(1).locator("h1, h2").first();
 await stepTo(page, 1);
+const parked = await page.evaluate(() => scrollY);
 const before = await heading.innerText();
 await slides.nth(1).locator('[data-sb-tool="edit"]').click();
-await heading.click();
+/* A mouse click, because locator.click() scrolls the page to its target. */
+const box = await heading.boundingBox();
+await page.mouse.click(box.x + 40, box.y + box.height / 2);
 await page.keyboard.press("ControlOrMeta+A");
 await page.keyboard.type(WORDS);
 await page.waitForTimeout(600);
 check((await heading.innerText()) === WORDS, "typing replaces the heading, and markup is typed as text");
 const y = await page.evaluate(() => scrollY);
+check(Math.abs(y - parked) < 5, "a title that gets shorter does not scroll the deck");
 await page.keyboard.press("ArrowDown");
 await page.keyboard.press("Space");
 await page.waitForTimeout(600);

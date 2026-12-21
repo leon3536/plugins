@@ -37,7 +37,8 @@ unzip -p deck.pptx ppt/theme/theme1.xml
 
 | Theme entry | Token |
 |---|---|
-| `a:majorFont` / `a:minorFont` | `--sb-font` |
+| `a:majorFont` | `--sb-font-head` |
+| `a:minorFont` | `--sb-font` |
 | `a:accent1` | `--sb-accent-light` and `--sb-accent-dark` |
 | `a:accent2` | `--sb-action` |
 | `a:dk1` | `--sb-ink` |
@@ -78,6 +79,7 @@ specifies and leave the rest.
 | Token | Used for |
 |---|---|
 | `--sb-font`, `--sb-mono` | Body type, and the mono used by kickers, chips, labels, and HUD |
+| `--sb-font-head`, `--sb-head-weight` | Optional. Heading and stat face, and its weight. Default: `--sb-font` at 600 |
 | `--sb-bg` | Page background behind everything |
 | `--sb-canvas-deep` / `-dark` / `-light` / `-white` | The four slide canvases. Any background value, gradients included |
 | `--sb-fg-dark`, `--sb-muted-dark`, `--sb-line-dark`, `--sb-accent-dark` | Foreground set on dark canvases |
@@ -89,7 +91,9 @@ specifies and leave the rest.
 | `--sb-chip-fg-light`, `--sb-chip-action-fg-dark` | Optional. Chip text on the canvas the main pair is too faint for. Default: the accent, and the action colour |
 | `--sb-action-text-light` | Optional. Big numbers and the punch line on a light canvas. Default: `--sb-action-deep` |
 | `--sb-ico` | Optional. Panel icons. Default: `--sb-accent-light` |
-| `--sb-dot`, `--sb-dot-on`, `--sb-wm` | Dot rail and the ghost numeral |
+| `--sb-dot`, `--sb-dot-on`, `--sb-wm` | Dot rail and the hand-placed ghost numeral |
+| `--sb-glow-1`, `--sb-glow-2`, `--sb-num` | Optional. The two background glows and the slide number. Default: the accent and action colours |
+| `--sb-art-bg`, `--sb-art-fg` | Optional. The stage behind a moving drawing |
 
 ### Colour discipline
 
@@ -139,9 +143,10 @@ Two ways to get real brand type into an offline file:
 - **Name the family and fall back.** `--sb-font: "Founders Grotesk", system-ui,
   sans-serif`. Correct on machines that have it, sane everywhere else. Fine for
   an internal audience on managed laptops.
-- **Inline a subset as base64.** A `@font-face` with a `data:` URI in the
-  extra-CSS file. One weight of a Latin subset is roughly 20 to 40 kB. Do this
-  when the file goes to an external audience and the type matters.
+- **Build the font in.** Put a woff2 beside the token file and name it in an
+  `@font-face` with a relative `url()`. The build inlines it. A variable Latin
+  subset is roughly 30 to 45 kB. This is the default choice, because the deck
+  then looks the same on every machine. Check that the licence allows it.
 
 Never ship a webfont URL and call the file self-contained.
 
@@ -176,3 +181,19 @@ grep -oE "#[0-9a-fA-F]{3,8}" dist/index.html | sort -u | head -40
 Every hex in that list should be traceable to the token file. Any hex that came
 from a component or a slide is a bug: move it into the tokens, then reference
 it.
+
+## Type size for a room
+
+The default scale suits a link read on a laptop. For a deck shown on a
+projector, raise the scale in the token file. Use `html:root` so it beats the
+skill's own `:root`, which loads later:
+
+```css
+html:root{
+  --sb-body: clamp(15px, calc(1.55 * var(--sb-fit)), 31px);
+  --sb-lead: clamp(17px, calc(1.95 * var(--sb-fit)), 38px);
+}
+```
+
+Run `fit-check.mjs` again afterwards. Bigger type is the quickest way to
+overload a slide.

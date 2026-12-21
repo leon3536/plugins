@@ -28,6 +28,7 @@ import {
   countUp,
   parallax as doParallax,
   walk as doWalk,
+  loop as doLoop,
   gsap,
 } from "./motion.js";
 import { useStoryboard } from "./useStoryboard.js";
@@ -65,6 +66,38 @@ export function useRevealRef(on = true, extra = {}) {
   return ref;
 }
 
+/**
+ * An illustration that loops while it is on screen. Returns a ref for the
+ * element that holds the drawing.
+ *
+ *   const ref = useLoop((tl, el) => {
+ *     tl.to(el.querySelectorAll("circle"), { y: -8, stagger: 0.1 });
+ *   }, { still: 0.5 });
+ *
+ * Paused off screen. Under reduced motion it shows the `still` frame.
+ */
+export function useLoop(build, opts = {}, deps = []) {
+  const ref = useRef(null);
+  useGSAP(
+    () => {
+      const l = doLoop(ref.current, build, opts);
+      return () => l && l.kill();
+    },
+    { dependencies: deps, scope: ref }
+  );
+  return ref;
+}
+
+/** A lit stage for a drawing. Decorative unless it is given a `label`. */
+export function Art({ children, label, className, style, ref }) {
+  const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
+  return (
+    <div ref={ref} className={cx("sb-art", className)} style={style} data-sb-edit="off" {...a11y}>
+      {children}
+    </div>
+  );
+}
+
 /* ================================================================== root === */
 
 /**
@@ -76,6 +109,7 @@ export function useRevealRef(on = true, extra = {}) {
  * @param {string}  hint      the first-run hint text
  * @param {boolean|Array<"edit"|"fullscreen"|"notes">} tools  the buttons on
  *                            every slide. Default all three.
+ * @param {boolean} numbers   the slide number watermark. Default true.
  */
 export function Storyboard({
   children,
@@ -83,6 +117,7 @@ export function Storyboard({
   chrome = true,
   fit = true,
   tools = true,
+  numbers = true,
   hint = "scroll, or ↓ ↑ to step · f for fullscreen · e to edit · n for notes",
 }) {
   const deck = useStoryboard({ fit, keyboard: true, tools });
@@ -90,6 +125,10 @@ export function Storyboard({
   useEffect(() => {
     if (title) document.title = title;
   }, [title]);
+
+  useEffect(() => {
+    if (!numbers) document.body.dataset.sbNumbers = "off";
+  }, [numbers]);
 
   /* A JSX deck commits after the first paint, so nothing measurable exists
      when the hooks first run. One refresh on the next frame is the
@@ -129,6 +168,7 @@ export function Storyboard({
  * @param {string} title  feeds the dot rail and the HUD. Required in practice:
  *                        a missing title leaves a hole in the navigation.
  * @param {"wide"|"narrow"} width
+ * @param {"topo"|"silk"|"dots"|"arcs"|"none"} texture  default: rotates by position
  * @param {string|ReactNode} notes  speaker notes. In a string, a blank line
  *                                  starts a new paragraph.
  *
@@ -136,12 +176,12 @@ export function Storyboard({
  * slide itself. Inside .sb-inner they would be positioned against the content
  * box and land on top of the text.
  */
-export function Slide({ children, canvas, title, width, notes, className, ...rest }) {
+export function Slide({ children, canvas, title, width, texture, notes, className, ...rest }) {
   const kids = Children.toArray(children);
   const isDecor = (c) => isValidElement(c) && DECOR.has(c.type);
   return (
     <section
-      className={cx("sb-slide", canvas && `sb-c-${canvas}`, className)}
+      className={cx("sb-slide", canvas && `sb-c-${canvas}`, texture && `sb-tex-${texture}`, className)}
       data-title={title}
       {...rest}
     >
@@ -168,7 +208,7 @@ function Notes({ children }) {
  * idea stops feeling like a build and starts feeling like a hostage
  * situation.
  */
-export function Walk({ children, canvas, title, snap = false, notes, className }) {
+export function Walk({ children, canvas, title, texture, snap = false, notes, className }) {
   const section = useRef(null);
   const vp = useRef(null);
   const track = useRef(null);
@@ -191,7 +231,7 @@ export function Walk({ children, canvas, title, snap = false, notes, className }
   return (
     <section
       ref={section}
-      className={cx("sb-slide", "sb-walk", canvas && `sb-c-${canvas}`, className)}
+      className={cx("sb-slide", "sb-walk", canvas && `sb-c-${canvas}`, texture && `sb-tex-${texture}`, className)}
       data-title={title}
     >
       <div ref={vp} className="sb-walk-vp">
@@ -680,4 +720,4 @@ function Hint({ children }) {
   );
 }
 
-export { Progress, Dots, Hud, Hint };
+export { Progress, Dots, Hud, Hint, gsap };

@@ -229,7 +229,7 @@ and buys nothing the eye can name.
 | Component | Notes |
 |---|---|
 | `<Blob>` | A blurred colour field. `size`, `x`, `y`, `tint`, `speed`. Clipped by the slide, so it cannot cause a scrollbar. |
-| `<Watermark>` | The ghost numeral in the corner. Orientation, not decoration. |
+| `<Watermark>` | A hand-placed numeral. It replaces the automatic slide number on that slide. |
 | `<Rail>` | A vertical accent bar down the left edge. Opening slide only. |
 | `<Rule>` | A hairline that fades at both ends. A seam between two ideas on one slide. |
 | `<Quote>` | One pull quote per deck. Takes `cite`. |
@@ -263,6 +263,22 @@ measure-and-scale function; `useSteps` returns `{ steps, build }`. You rarely
 need either directly: `<Storyboard>` wires both.
 
 ---
+
+### `useLoop(build, options, deps)` and `<Art>`
+
+A drawing that loops while it is on screen. `build(tl, el)` fills a repeating
+GSAP timeline, and the hook returns a ref for the element that holds the
+drawing. `<Art>` is a lit stage for it.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `still` | `1` | Frame for reduced motion and print: a label, a time in seconds above 1, or a 0 to 1 share |
+| `repeatDelay` | `0.6` | Pause between loops, in seconds |
+| `threshold` | `0.15` | Share of the drawing that must be visible to play |
+
+`<Art label="...">` announces the drawing to screen readers. Without a label it
+is treated as decoration. Text inside is locked against edit mode. Examples and
+rules are in `polish.md`.
 
 ## Cleanup and dynamic decks
 
