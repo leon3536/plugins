@@ -1,0 +1,6 @@
+{
+  "name": "web-storyboard",
+  "version": "2.0.0",
+  "description": "Turn a deck, document, or outline into one HTML file that scrolls like a page and presents like a deck, with edit, full screen, and speaker notes on every slide.",
+  "author": { "name": "leon3536" }
+}

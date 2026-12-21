@@ -1,0 +1,12 @@
+{
+  "name": "leon3536-plugins",
+  "description": "Claude plugins by leon3536",
+  "owner": { "name": "leon3536" },
+  "plugins": [
+    {
+      "name": "web-storyboard",
+      "source": "./plugins/web-storyboard",
+      "description": "Turn a deck, document, or outline into one HTML file that scrolls like a page and presents like a deck."
+    }
+  ]
+}

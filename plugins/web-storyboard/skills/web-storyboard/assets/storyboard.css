@@ -1,0 +1,503 @@
+/* ============================================================================
+   storyboard.css — headless layout, structure, and motion scaffolding.
+
+   Contains NO brand values. Every colour, font, and canvas resolves through a
+   --sb-* custom property with a neutral fallback. The host skill supplies the
+   real values in its own tokens file, loaded BEFORE this one.
+
+   Everything is namespaced `sb-` so this can be grafted into a skill that
+   already ships CSS without collisions.
+
+   Sizing model: one fluid unit, --sb-fit, defined as min(1vw, 1.7778vh).
+   On a true 16:9 viewport the two terms are equal. On anything taller than
+   16:9 (16:10, a maximised browser with chrome) the height term wins and the
+   whole slide scales down instead of overflowing. Size everything in fit
+   units and a slide holds its proportions across every standard viewport.
+   ========================================================================== */
+
+/* ------------------------------- scale ---------------------------------- */
+
+:root{
+  --sb-fit: min(1vw, 1.7778vh);
+
+  --sb-inner-max: 1480px;
+  --sb-pad-y: calc(6 * var(--sb-fit));
+  --sb-pad-x: calc(5 * var(--sb-fit));
+  --sb-gap: max(12px, calc(1.5 * var(--sb-fit)));
+  --sb-panel-pad: max(16px, calc(1.7 * var(--sb-fit)));
+  --sb-radius: 16px;
+
+  --sb-dur: .7s;
+  --sb-ease: cubic-bezier(.16,.84,.44,1);
+
+  /* Type scale. Fit units in the middle, px floor and ceiling on the ends.
+     The floor keeps small laptops legible. The ceiling stops 4K blow-up.
+     The ceilings are set for a room, not a desk. A 17px body line is fine on a
+     laptop and unreadable from the back row of a 1080p projection, so the
+     ceiling sits near PowerPoint's default body size at that resolution. The
+     floors are what keep a windowed 1366 laptop legible. Both ends are px on
+     purpose: only the middle should be fluid. */
+  --sb-h1:    clamp(34px, calc(6.20 * var(--sb-fit)), 112px);
+  --sb-h2:    clamp(26px, calc(4.00 * var(--sb-fit)), 68px);
+  --sb-h3:    clamp(15px, calc(1.45 * var(--sb-fit)), 26px);
+  --sb-lead:  clamp(15px, calc(1.65 * var(--sb-fit)), 30px);
+  --sb-body:  clamp(13px, calc(1.15 * var(--sb-fit)), 21px);
+  --sb-micro: clamp(10px, calc(0.86 * var(--sb-fit)), 15px);
+  --sb-stat:  clamp(38px, calc(5.40 * var(--sb-fit)), 92px);
+}
+
+/* ------------------------------- reset ---------------------------------- */
+
+*,*::before,*::after{box-sizing:border-box; margin:0; padding:0}
+
+/* scroll-behavior stays auto on purpose. The runtime owns scroll animation.
+   Setting it to smooth here makes CSS and JS fight and produces stutter. */
+html{scroll-behavior:auto; -webkit-text-size-adjust:100%}
+
+body{
+  font-family:var(--sb-font, system-ui, -apple-system, "Segoe UI", sans-serif);
+  background:var(--sb-bg, #101014);
+  color:var(--sb-fg, #ffffff);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  /* clip, not hidden: `overflow-x:hidden` on an ancestor kills position:sticky,
+     which is what pins the horizontal walk. */
+  overflow-x:clip;
+}
+
+/* ------------------------------ canvases --------------------------------
+   A canvas rebinds the foreground tokens locally, so components never need
+   `.sb-c-light .thing` overrides. Add a canvas by copying one block.
+   ------------------------------------------------------------------------ */
+
+.sb-slide{
+  --sb-canvas: var(--sb-canvas-base, #101014);
+  --sb-fg:     var(--sb-fg-dark, #ffffff);
+  --sb-muted:  var(--sb-muted-dark, #b9bccd);
+  --sb-line:   var(--sb-line-dark, rgba(255,255,255,.16));
+  --sb-accent: var(--sb-accent-dark, #93a8ff);
+}
+.sb-c-deep{
+  --sb-canvas: var(--sb-canvas-deep, radial-gradient(120% 120% at 12% 0%, #232350 0%, #16162f 48%, #0c0c1e 100%));
+  --sb-fg:     var(--sb-fg-dark, #ffffff);
+  --sb-muted:  var(--sb-muted-dark, #c3c7dc);
+  --sb-line:   var(--sb-line-dark, rgba(255,255,255,.18));
+  --sb-accent: var(--sb-accent-dark, #93a8ff);
+}
+.sb-c-dark{
+  --sb-canvas: var(--sb-canvas-dark, radial-gradient(120% 100% at 85% 10%, #232228 0%, #17171a 55%, #0f0f12 100%));
+  --sb-fg:     var(--sb-fg-dark, #ffffff);
+  --sb-muted:  var(--sb-muted-dark, #b9bccd);
+  --sb-line:   var(--sb-line-dark, rgba(255,255,255,.14));
+  --sb-accent: var(--sb-accent-dark, #93a8ff);
+}
+.sb-c-light{
+  --sb-canvas: var(--sb-canvas-light, #efeeed);
+  --sb-fg:     var(--sb-fg-light, #0d0d10);
+  --sb-muted:  var(--sb-muted-light, #55524f);
+  --sb-line:   var(--sb-line-light, #e0dfe6);
+  --sb-accent: var(--sb-accent-light, #3a2fd0);
+}
+.sb-c-white{
+  --sb-canvas: var(--sb-canvas-white, #ffffff);
+  --sb-fg:     var(--sb-fg-light, #0d0d10);
+  --sb-muted:  var(--sb-muted-light, #55524f);
+  --sb-line:   var(--sb-line-light, #e0dfe6);
+  --sb-accent: var(--sb-accent-light, #3a2fd0);
+}
+
+/* ------------------------------- slides ---------------------------------- */
+
+.sb-slide{
+  position:relative;
+  /* The tools sit in the top padding. Never let it get shorter than them. */
+  --sb-pad-top: max(var(--sb-pad-y), 62px);
+  min-height:100vh;
+  min-height:100svh;            /* svh dodges the mobile URL-bar resize */
+  display:grid;
+  place-items:center;
+  padding:var(--sb-pad-top) var(--sb-pad-x) var(--sb-pad-y);
+  overflow:clip;
+  isolation:isolate;
+  background:var(--sb-canvas);
+  color:var(--sb-fg);
+}
+
+.sb-inner{
+  position:relative;
+  z-index:2;
+  width:100%;
+  max-width:var(--sb-inner-max);
+  transform-origin:top center;  /* the runtime's fit-to-viewport scale pivots here */
+}
+.sb-inner.sb-wide{max-width:1720px}
+.sb-inner.sb-narrow{max-width:1080px}
+
+/* Decorative layers. Keep them behind the content and out of the a11y tree. */
+.sb-blob{position:absolute; border-radius:50%; filter:blur(64px); z-index:0; pointer-events:none}
+.sb-rail{position:absolute; left:0; top:0; bottom:0; width:8px; z-index:3;
+  background:linear-gradient(180deg, var(--sb-action, #b5d61e), var(--sb-action-deep, #788413))}
+.sb-wm{position:absolute; right:3.5vw; top:var(--sb-pad-y); z-index:1; pointer-events:none; user-select:none;
+  font:700 clamp(72px, calc(14 * var(--sb-fit)), 210px)/1 var(--sb-font, sans-serif);
+  letter-spacing:-.05em; color:var(--sb-wm, rgba(147,168,255,.10))}
+
+/* -------------------------------- type ----------------------------------- */
+
+/* Even line lengths in headings, no lone last word in prose. */
+.sb-slide :is(h1,h2,h3,.sb-quote,.sb-punch){text-wrap:balance}
+.sb-slide :is(p,li,.sb-caption){text-wrap:pretty}
+
+.sb-kicker{
+  font:600 var(--sb-micro)/1.2 var(--sb-mono, ui-monospace, monospace);
+  letter-spacing:.16em; text-transform:uppercase;
+  color:var(--sb-accent); margin-bottom:calc(1.2 * var(--sb-fit));
+}
+.sb-slide h1{font-size:var(--sb-h1); font-weight:600; line-height:1.02; letter-spacing:-.03em}
+.sb-slide h2{font-size:var(--sb-h2); font-weight:600; line-height:1.07; letter-spacing:-.025em}
+.sb-slide h3{font-size:var(--sb-h3); font-weight:600; letter-spacing:-.01em}
+
+.sb-lead{font-size:var(--sb-lead); line-height:1.5; color:var(--sb-muted); max-width:54ch; margin-top:calc(1.4 * var(--sb-fit))}
+.sb-note{font-size:var(--sb-body); line-height:1.5; color:var(--sb-muted); max-width:74ch; margin-top:calc(1.2 * var(--sb-fit))}
+.sb-caption{display:block; font-size:var(--sb-micro); color:var(--sb-muted); margin-top:calc(.8 * var(--sb-fit)); line-height:1.45}
+.sb-punch{margin-top:calc(2 * var(--sb-fit)); font-size:var(--sb-lead); font-weight:600; color:var(--sb-action, var(--sb-accent)); letter-spacing:-.01em}
+.sb-grad{background:var(--sb-gradient-text, linear-gradient(100deg,#93a8ff,#c7d9fb 50%,#b5d61e));
+  -webkit-background-clip:text; background-clip:text; color:transparent}
+
+.sb-kbd{display:inline-block; font:600 .9em/1 var(--sb-mono, monospace); padding:.28em .5em;
+  border:1px solid var(--sb-line); border-radius:4px; vertical-align:baseline}
+
+/* -------------------------------- chips ---------------------------------- */
+
+.sb-chips{display:flex; flex-wrap:wrap; gap:calc(.7 * var(--sb-fit)); margin-top:calc(1.2 * var(--sb-fit))}
+.sb-chip{
+  display:inline-flex; align-items:center; gap:8px;
+  font:600 var(--sb-micro)/1 var(--sb-mono, monospace);
+  letter-spacing:.07em; text-transform:uppercase;
+  padding:.62em .95em; border-radius:3px;
+  background:var(--sb-chip-bg, rgba(147,168,255,.16));
+  color:var(--sb-chip-fg, var(--sb-accent));
+}
+.sb-chip-action{background:var(--sb-chip-action-bg, rgba(181,214,30,.20)); color:var(--sb-chip-action-fg, var(--sb-action-deep, #788413))}
+
+/* One chip token pair cannot read on both a dark and a light canvas. The
+   plain pair is written for dark, the action pair for light; swap the other. */
+:is(.sb-c-light,.sb-c-white) :is(.sb-chip:not(.sb-chip-action),.sb-badge){color:var(--sb-chip-fg-light, var(--sb-accent))}
+:is(.sb-c-deep,.sb-c-dark) .sb-chip-action{color:var(--sb-chip-action-fg-dark, var(--sb-action, #b5d61e))}
+
+/* -------------------------------- grids ---------------------------------- */
+
+.sb-grid{display:grid; gap:var(--sb-gap); margin-top:calc(2.2 * var(--sb-fit))}
+.sb-g2{grid-template-columns:repeat(2,1fr)}
+.sb-g3{grid-template-columns:repeat(3,1fr)}
+.sb-g4{grid-template-columns:repeat(4,1fr)}
+.sb-g5{grid-template-columns:repeat(5,1fr)}
+.sb-g23{grid-template-columns:1.3fr 1fr}
+.sb-g32{grid-template-columns:1fr 1.25fr}
+
+/* Panels stay a light surface on every canvas. One surface treatment means
+   one shadow, one border, and no per-canvas overrides to maintain. */
+.sb-panel{
+  position:relative;
+  background:var(--sb-surface, #ffffff);
+  color:var(--sb-ink, #101014);
+  border:1px solid var(--sb-surface-line, #e4e4ec);
+  border-radius:var(--sb-radius);
+  padding:var(--sb-panel-pad);
+  /* The canvas line is white on a dark canvas and would vanish in here. */
+  --sb-line:var(--sb-surface-line, #e4e4ec);
+  box-shadow:var(--sb-elev, 0 0 18px rgba(90,110,200,.14));
+}
+.sb-panel h3{color:var(--sb-panel-head, var(--sb-accent-light, #3a2fd0))}
+.sb-panel p{font-size:var(--sb-body); color:var(--sb-muted-light, #55524f); margin-top:.5em; line-height:1.48}
+.sb-panel > .sb-strip{height:5px; margin:calc(-1 * var(--sb-panel-pad)) calc(-1 * var(--sb-panel-pad)) calc(1.1 * var(--sb-fit));
+  border-radius:var(--sb-radius) var(--sb-radius) 0 0; background:var(--sb-gradient, linear-gradient(118deg,#3a2fd0,#6285e7))}
+.sb-panel > .sb-strip.sb-strip-action{background:var(--sb-gradient-action, linear-gradient(118deg,#788413,#b5d61e))}
+.sb-panel-flat{box-shadow:none}
+
+/* Icon on a panel. Any SVG component works; lucide-react is what the example uses. */
+.sb-ico{display:block; color:var(--sb-ico, var(--sb-accent-light, #3a2fd0)); margin-bottom:max(8px, calc(1 * var(--sb-fit)))}
+.sb-ico svg{display:block; width:clamp(22px, calc(2.1 * var(--sb-fit)), 38px); height:auto; aspect-ratio:1; stroke-width:1.75}
+
+.sb-list{list-style:none; margin-top:.6em}
+.sb-list li{position:relative; padding-left:19px; margin-top:.55em; font-size:var(--sb-body);
+  color:var(--sb-muted-light, #55524f); line-height:1.45}
+.sb-list li::before{content:""; position:absolute; left:0; top:.55em; width:7px; height:7px; border-radius:2px;
+  background:var(--sb-bullet, var(--sb-accent-light, #3a2fd0))}
+.sb-list b{color:var(--sb-ink, #101014)}
+
+.sb-label{font:600 var(--sb-micro)/1.2 var(--sb-mono, monospace); letter-spacing:.09em;
+  text-transform:uppercase; color:var(--sb-muted-light, #55524f); margin-bottom:.5em}
+
+/* ------------------------------- stats ----------------------------------- */
+
+.sb-stat{display:block; font-weight:600; font-size:var(--sb-stat); line-height:1; letter-spacing:-.02em;
+  color:var(--sb-action, var(--sb-accent)); margin-top:calc(1.4 * var(--sb-fit))}
+.sb-statrow{display:grid; grid-template-columns:repeat(3,1fr); gap:calc(2 * var(--sb-fit)); margin-top:calc(2.4 * var(--sb-fit))}
+.sb-statrow .sb-mid{display:block; font-weight:600; font-size:clamp(18px, calc(2.1 * var(--sb-fit)), 30px); letter-spacing:-.02em}
+
+/* The action colour is usually too pale for text on a light canvas. */
+:is(.sb-c-light,.sb-c-white) :is(.sb-stat,.sb-punch){color:var(--sb-action-text-light, var(--sb-action-deep, var(--sb-accent)))}
+
+/* ------------------------------ flow row --------------------------------- */
+
+.sb-flow{display:flex; align-items:center; gap:var(--sb-gap); margin-top:calc(2 * var(--sb-fit)); flex-wrap:wrap}
+.sb-flow-col{display:flex; flex-direction:column; gap:calc(.8 * var(--sb-fit)); flex:1 1 0; min-width:200px}
+.sb-flow-box{background:var(--sb-surface, #fff); color:var(--sb-ink, #101014); border:1px solid var(--sb-surface-line, #e4e4ec);
+  border-radius:8px; padding:calc(1.1 * var(--sb-fit)); font-size:var(--sb-body); line-height:1.4}
+.sb-arrow{flex:0 0 auto; font-size:calc(2 * var(--sb-fit)); font-weight:700; color:var(--sb-accent)}
+
+/* --------------------------- horizontal walk -----------------------------
+   A pinned, horizontally scrolling sequence. Pure CSS sticky plus one
+   transform from the runtime. No scroll-jacking library, no pin-spacer.
+
+   Height is set from --sb-steps: N panels take N screens of scroll.
+   IMPORTANT: .sb-walk must keep overflow visible. Any clipped ancestor
+   breaks position:sticky and the pin silently stops working.
+   ------------------------------------------------------------------------ */
+
+.sb-walk{
+  --sb-steps:4;
+  display:block;
+  padding:0;
+  overflow:visible;
+  height:calc(var(--sb-steps) * 100vh);
+  height:calc(var(--sb-steps) * 100svh);
+  /* .sb-slide sets place-items:center for its grid layout. Chromium now
+     applies justify-self to block-level boxes too, so that centring leaks
+     onto .sb-walk-vp, shrink-wraps it to max-content, and silently kills the
+     pin. Reset it here and pin the widths below. Do not remove either. */
+  place-items:normal;
+}
+.sb-walk-vp{
+  position:sticky; top:0;
+  width:100%; justify-self:stretch;
+  height:100vh; height:100svh;
+  overflow:hidden;
+  background:var(--sb-canvas);
+}
+.sb-walk-track{display:flex; width:100%; height:100%; will-change:transform}
+.sb-walk-panel{
+  flex:0 0 100vw; height:100%;
+  display:grid; place-items:center;
+  padding:var(--sb-pad-top) var(--sb-pad-x) var(--sb-pad-y);
+  position:relative;
+}
+.sb-walk-panel > .sb-inner{max-width:1180px}
+.sb-walk-ghost{position:absolute; left:4vw; top:8vh; z-index:0; pointer-events:none; user-select:none;
+  font:700 clamp(90px, calc(17 * var(--sb-fit)), 260px)/1 var(--sb-font, sans-serif);
+  letter-spacing:-.06em; color:var(--sb-wm, rgba(147,168,255,.10))}
+.sb-walk-prog{margin-top:calc(1.4 * var(--sb-fit)); font:600 var(--sb-micro)/1 var(--sb-mono, monospace);
+  letter-spacing:.08em; text-transform:uppercase; color:var(--sb-muted)}
+
+/* ------------------------------- chrome ---------------------------------- */
+
+.sb-progress{position:fixed; top:0; left:0; z-index:50; height:4px; width:100%;
+  transform:scaleX(0); transform-origin:0 50%;
+  background:var(--sb-gradient, linear-gradient(90deg,#3a2fd0,#6285e7,#b5d61e))}
+
+.sb-dots{position:fixed; right:18px; top:50%; transform:translateY(-50%); z-index:40;
+  display:flex; flex-direction:column; gap:8px}
+.sb-dots button{width:9px; height:9px; padding:0; border:0; border-radius:999px; cursor:pointer;
+  background:var(--sb-dot, rgba(150,150,160,.45)); transition:transform .25s, background .25s}
+.sb-dots button.sb-on{background:var(--sb-dot-on, var(--sb-action, #b5d61e)); transform:scale(1.45)}
+.sb-dots button:focus-visible{outline:2px solid var(--sb-accent); outline-offset:3px}
+
+.sb-hud{position:fixed; left:18px; bottom:15px; z-index:40; mix-blend-mode:difference;
+  font:600 var(--sb-micro)/1.3 var(--sb-mono, monospace); letter-spacing:.04em; color:#8fa6ff}
+.sb-hud .sb-ct{opacity:.7}
+
+.sb-hint{position:fixed; right:18px; bottom:15px; z-index:40; cursor:pointer; transition:opacity .5s;
+  font:500 var(--sb-micro)/1 var(--sb-mono, monospace); color:var(--sb-ink, #101014);
+  background:color-mix(in srgb, var(--sb-surface, #fff) 88%, transparent); border:1px solid var(--sb-surface-line, #e4e4ec);
+  padding:8px 12px; border-radius:5px}
+
+/* ------------------------------- tools -----------------------------------
+   Edit, full screen, and notes, on every slide. Tinted from the canvas's own
+   foreground, so they are translucent on any canvas without a new token.
+   ------------------------------------------------------------------------ */
+
+.sb-notes{display:none}
+
+.sb-tools{position:absolute; top:12px; right:16px; z-index:6; display:flex; gap:6px; transition:opacity .3s}
+.sb-tool{position:relative; display:grid; place-items:center; width:40px; height:40px; padding:0; cursor:pointer;
+  color:color-mix(in srgb, var(--sb-fg) 72%, transparent);
+  background:color-mix(in srgb, var(--sb-fg) 8%, transparent);
+  border:1px solid color-mix(in srgb, var(--sb-fg) 16%, transparent);
+  border-radius:12px; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  transition:color .2s, background .2s}
+.sb-tool svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
+.sb-tool:hover,.sb-tool:focus-visible{color:var(--sb-fg); background:color-mix(in srgb, var(--sb-fg) 18%, transparent)}
+.sb-tool[aria-pressed="true"]{color:var(--sb-action-fg, #101014); background:var(--sb-action, #b5d61e); border-color:transparent}
+.sb-tool.sb-has-notes::after{content:""; position:absolute; right:7px; top:7px; width:6px; height:6px; border-radius:50%; background:currentColor}
+@media (pointer:coarse){.sb-tool{width:44px; height:44px}}
+.sb-idle .sb-tools{opacity:0}
+.sb-idle .sb-tools:focus-within{opacity:1}
+
+.sb-editing [contenteditable]{outline:1px dashed color-mix(in srgb, currentColor 45%, transparent); outline-offset:4px;
+  border-radius:3px; cursor:text; min-width:1ch; min-height:1em}
+.sb-editing [contenteditable]:hover{outline-style:solid}
+.sb-editing [contenteditable]:focus{outline:2px solid currentColor}
+
+/* Bars and panels sit on the surface and ink pair, the one pair every token
+   file guarantees is readable. */
+.sb-editbar,.sb-sheet,.sb-toast{position:fixed; z-index:60; color:var(--sb-ink, #101014);
+  background:color-mix(in srgb, var(--sb-surface, #fff) 90%, transparent);
+  -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+  border:1px solid var(--sb-surface-line, #e4e4ec); box-shadow:0 10px 34px rgba(0,0,0,.24);
+  font-size:15px; line-height:1.4}
+:is(.sb-editbar,.sb-sheet,.sb-toast)[hidden]{display:none}
+.sb-editbar{left:50%; bottom:16px; translate:-50% 0; display:flex; flex-wrap:wrap; align-items:center; gap:6px;
+  width:max-content; max-width:calc(100vw - 32px); padding:6px 6px 6px 16px; border-radius:16px}
+.sb-editstatus{margin-right:10px}
+.sb-uibtn{font:600 15px/1 var(--sb-font, system-ui, sans-serif); min-height:40px; padding:0 14px; cursor:pointer;
+  color:inherit; background:none; border:1px solid var(--sb-surface-line, #e4e4ec); border-radius:10px}
+.sb-uibtn:hover{background:color-mix(in srgb, currentColor 8%, transparent)}
+.sb-uibtn:disabled{opacity:.45; cursor:default}
+.sb-uibtn-main{color:var(--sb-surface, #fff); background:var(--sb-ink, #101014); border-color:transparent}
+.sb-uibtn-main:hover{background:color-mix(in srgb, var(--sb-ink, #101014) 85%, var(--sb-surface, #fff))}
+
+.sb-sheet{left:50%; bottom:16px; translate:-50% 0; width:min(880px, calc(100vw - 32px)); padding:10px 10px 0 18px; border-radius:18px}
+.sb-notes-open .sb-editbar{bottom:calc(32px + min(38vh, 320px))}
+.sb-sheet-top{display:flex; flex-wrap:wrap; align-items:center; gap:6px}
+.sb-sheet-head{flex:1 1 180px; font-weight:600}
+.sb-sheet-text{display:block; width:100%; height:calc(min(38vh, 320px) - 64px); margin-top:6px; padding:4px 8px 14px 0; resize:none;
+  border:0; outline:0; background:none; color:inherit; font:400 17px/1.55 var(--sb-font, system-ui, sans-serif)}
+.sb-sheet:has(.sb-sheet-text:focus-visible){border-color:currentColor}
+:is(.sb-notes-open,.sb-is-editing) :is(.sb-hud,.sb-hint){visibility:hidden}
+
+.sb-toast{left:50%; top:16px; translate:-50% 0; z-index:70; display:flex; align-items:center; gap:12px;
+  max-width:calc(100vw - 32px); padding:10px 16px; border-radius:14px}
+
+/* ------------------------------- reveal ---------------------------------- */
+
+html.sb-js [data-reveal]{
+  opacity:0; transform:translateY(38px);
+  transition:opacity var(--sb-dur) var(--sb-ease), transform var(--sb-dur) var(--sb-ease);
+  will-change:opacity, transform;
+}
+html.sb-js .sb-grid > [data-reveal]{transform:translateY(46px) rotateX(12deg); transform-origin:50% 120%}
+html.sb-js .sb-grid{perspective:1600px}
+html.sb-js [data-reveal].sb-in{opacity:1; transform:none; will-change:auto}
+
+/* ------------------------------- polish ----------------------------------
+   The pieces that separate a page which merely works from one that looks
+   finished. All token-driven: nothing below contains a brand value.
+   ------------------------------------------------------------------------ */
+
+/* Selection and focus. Two things every hand-built page forgets, and the
+   first two things a designer notices. */
+::selection{background:var(--sb-action, #b5d61e); color:var(--sb-action-fg, #101014)}
+.sb-slide a{color:var(--sb-accent); text-underline-offset:3px; text-decoration-thickness:1px}
+.sb-slide a:hover{text-decoration-thickness:2px}
+:where(a,button,[tabindex]):focus-visible{outline:2px solid var(--sb-accent); outline-offset:3px; border-radius:3px}
+
+/* A gradient underline. The restrained alternative to gradient text: it marks
+   a phrase without turning the headline into a logo. */
+.sb-underline{
+  background-image:var(--sb-gradient-action, linear-gradient(90deg,#788413,#b5d61e));
+  background-repeat:no-repeat; background-position:0 88%;
+  background-size:100% .16em; padding-bottom:.04em;
+}
+
+/* Hairline divider. Fades at both ends so it reads as a seam, not a border. */
+.sb-rule{
+  height:1px; margin:calc(2 * var(--sb-fit)) 0; border:0;
+  background:linear-gradient(90deg, transparent, var(--sb-line) 12%, var(--sb-line) 88%, transparent);
+}
+
+/* Pull quote. One per deck. A second one turns the deck into a testimonial page. */
+.sb-quote{
+  position:relative; margin-top:calc(2 * var(--sb-fit));
+  padding-left:calc(1.6 * var(--sb-fit));
+  border-left:3px solid var(--sb-accent);
+  font-size:var(--sb-lead); line-height:1.42; letter-spacing:-.01em; max-width:46ch;
+}
+.sb-quote cite{display:block; margin-top:.7em; font:600 var(--sb-micro)/1.3 var(--sb-mono, monospace);
+  letter-spacing:.09em; text-transform:uppercase; color:var(--sb-muted); font-style:normal}
+
+/* Table. Six rows visible is the budget; anything longer belongs in an
+   appendix. Scrolls inside itself rather than pushing a page scrollbar. */
+.sb-tablewrap{overflow-x:auto; margin-top:calc(1.8 * var(--sb-fit)); border-radius:var(--sb-radius)}
+.sb-table{width:100%; border-collapse:collapse; font-size:var(--sb-body); background:var(--sb-surface, #fff); color:var(--sb-ink, #101014)}
+.sb-table th,.sb-table td{text-align:left; padding:calc(.85 * var(--sb-fit)) calc(1.1 * var(--sb-fit));
+  border-bottom:1px solid var(--sb-surface-line, #e4e4ec)}
+.sb-table th{font:600 var(--sb-micro)/1.2 var(--sb-mono, monospace); letter-spacing:.09em;
+  text-transform:uppercase; color:var(--sb-muted-light, #55524f); white-space:nowrap}
+.sb-table tbody tr:last-child td{border-bottom:0}
+.sb-table td.sb-num{font-variant-numeric:tabular-nums; text-align:right}
+
+/* Meter. A proportion you can read at a glance without a chart library.
+   scaleX, not width, so it can be animated on a scroll frame for free. */
+.sb-meter{height:7px; border-radius:99px; overflow:hidden; margin-top:.7em;
+  background:color-mix(in srgb, var(--sb-line) 70%, transparent)}
+.sb-meter > i{display:block; height:100%; transform-origin:0 50%;
+  background:var(--sb-gradient, linear-gradient(90deg,#3a2fd0,#6285e7))}
+.sb-meter.sb-meter-action > i{background:var(--sb-gradient-action, linear-gradient(90deg,#788413,#b5d61e))}
+
+/* Images and inline SVG. An explicit aspect-ratio reserves the space before
+   the file decodes, which is the same bug as an unloaded font: every scroll
+   offset below it shifts when it arrives. */
+.sb-figure{margin-top:calc(1.6 * var(--sb-fit)); border-radius:var(--sb-radius); overflow:hidden;
+  border:1px solid var(--sb-line)}
+.sb-figure img,.sb-figure svg{display:block; width:100%; height:auto}
+.sb-slide svg{max-width:100%}
+
+/* Numbered badge, for a step or a rank. Round, mono, sits inline with a heading. */
+.sb-badge{display:inline-flex; align-items:center; justify-content:center;
+  width:2em; height:2em; border-radius:99px; flex:0 0 auto;
+  font:600 var(--sb-micro)/1 var(--sb-mono, monospace);
+  background:var(--sb-chip-bg, rgba(147,168,255,.16)); color:var(--sb-chip-fg, var(--sb-accent))}
+
+/* Panels lift very slightly under a real pointer. Skipped on touch, where
+   there is no hover and the state would stick after a tap. */
+@media (hover:hover) and (prefers-reduced-motion: no-preference){
+  .sb-panel{transition:transform .28s var(--sb-ease), box-shadow .28s var(--sb-ease)}
+  .sb-panel:hover{transform:translateY(-3px); box-shadow:var(--sb-elev-hover, 0 6px 26px rgba(90,110,200,.20))}
+}
+
+/* ---------------------------- responsive --------------------------------- */
+
+@media (max-width:920px){
+  .sb-dots,.sb-hint{display:none}   /* the hint is about keys a phone does not have */
+  .sb-g2,.sb-g3,.sb-g4,.sb-g5,.sb-g23,.sb-g32,.sb-statrow{grid-template-columns:1fr}
+  .sb-flow{flex-direction:column; align-items:stretch}
+  .sb-arrow{transform:rotate(90deg); align-self:center}
+  .sb-walk{height:auto}
+  .sb-walk-vp{position:static; height:auto; overflow:visible}
+  .sb-walk-track{flex-direction:column; transform:none !important}
+  .sb-walk-panel{flex:0 0 auto; min-height:100svh}
+}
+
+/* --------------------------- reduced motion ------------------------------ */
+
+@media (prefers-reduced-motion: reduce){
+  html.sb-js [data-reveal]{opacity:1 !important; transform:none !important; transition:none}
+  .sb-walk-track{transition:none}
+}
+
+/* ------------------------------- print -----------------------------------
+   One slide per page. Good enough for a PDF handout from the browser.
+   Print at Landscape, no margins, background graphics on.
+   ------------------------------------------------------------------------ */
+
+@media print{
+  .sb-progress,.sb-dots,.sb-hud,.sb-hint,.sb-tools,.sb-editbar,.sb-sheet,.sb-toast{display:none !important}
+  .sb-slide{min-height:auto; height:auto; break-after:page; page-break-after:always}
+  .sb-walk{height:auto}
+  .sb-walk-vp{position:static; height:auto; overflow:visible}
+  .sb-walk-track{flex-direction:column; transform:none !important}
+  .sb-walk-panel{break-after:page; min-height:auto}
+  html.sb-js [data-reveal]{opacity:1 !important; transform:none !important}
+}
+
+/* ------------------------------- debug -----------------------------------
+   Add class `sb-debug` to <body> to see the safe area and any slide the
+   runtime had to shrink. Never ship with this on.
+   ------------------------------------------------------------------------ */
+
+body.sb-debug .sb-inner{outline:1px dashed rgba(255,0,120,.5)}
+body.sb-debug .sb-inner[data-sb-scale]{outline:2px solid rgba(255,0,120,.9)}
+body.sb-debug .sb-inner[data-sb-scale]::after{
+  content:"scaled to " attr(data-sb-scale); position:absolute; right:0; top:-1.4em;
+  font:600 11px/1 var(--sb-mono, monospace); color:#ff0078;
+}

@@ -1,0 +1,69 @@
+/* ============================================================================
+   tokens.placeholder.css — NEUTRAL PLACEHOLDERS. Replace, do not extend.
+
+   This file exists so the storyboard renders standalone. In the host skill,
+   delete it and point the build at the skill's own token file. The contract
+   below is the full list storyboard.css reads. Anything you leave undefined
+   falls back to a neutral value, so a partial token file still works.
+
+   Mapping from a pptx theme:
+     Theme fonts   Major/Minor  -> --sb-font
+     Theme colour  Accent 1     -> --sb-accent-light / --sb-accent-dark
+     Theme colour  Accent 2     -> --sb-action
+     Theme colour  Text 1       -> --sb-ink
+     Theme colour  Background 2 -> --sb-canvas-light
+   ========================================================================== */
+
+:root{
+  /* type ------------------------------------------------------------------ */
+  --sb-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sb-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+
+  /* page ------------------------------------------------------------------ */
+  --sb-bg: #101014;
+
+  /* canvases. Any valid background value: colour, gradient, image. --------- */
+  --sb-canvas-base:  #101014;
+  --sb-canvas-deep:  radial-gradient(120% 120% at 12% 0%, #232350 0%, #16162f 48%, #0c0c1e 100%);
+  --sb-canvas-dark:  radial-gradient(120% 100% at 85% 10%, #232228 0%, #17171a 55%, #0f0f12 100%);
+  --sb-canvas-light: #efeeed;
+  --sb-canvas-white: #ffffff;
+
+  /* foreground per canvas family ------------------------------------------ */
+  --sb-fg-dark: #ffffff;
+  --sb-muted-dark: #b9bccd;
+  --sb-line-dark: rgba(255,255,255,.16);
+  --sb-accent-dark: #93a8ff;
+
+  --sb-fg-light: #0d0d10;
+  --sb-muted-light: #55524f;
+  --sb-line-light: #e0dfe6;
+  --sb-accent-light: #3f3ad0;
+
+  /* panels sit on a single light surface on every canvas ------------------ */
+  --sb-surface: #ffffff;
+  --sb-surface-line: #e4e4ec;
+  --sb-ink: #101014;
+  --sb-panel-head: #3f3ad0;
+  --sb-elev: 0 1px 2px rgba(16,16,30,.06), 0 10px 30px -8px rgba(16,16,30,.16);
+  --sb-bullet: #6285e7;
+
+  /* accents. --sb-action is the reserved emphasis colour: use it for the
+     active dot, the one number that matters, and the single call to action.
+     Spending it anywhere else costs you the emphasis. -------------------- */
+  --sb-action: #b5d61e;
+  --sb-action-deep: #788413;
+
+  --sb-gradient: linear-gradient(118deg, #3f3ad0, #6285e7);
+  --sb-gradient-action: linear-gradient(118deg, #788413, #b5d61e);
+  --sb-gradient-text: linear-gradient(100deg, #93a8ff, #c7d9fb 50%, #b5d61e);
+
+  /* chrome ---------------------------------------------------------------- */
+  --sb-chip-bg: rgba(147,168,255,.16);
+  --sb-chip-fg: #93a8ff;
+  --sb-chip-action-bg: rgba(181,214,30,.20);
+  --sb-chip-action-fg: #788413;
+  --sb-dot: rgba(150,150,160,.45);
+  --sb-dot-on: #b5d61e;
+  --sb-wm: rgba(147,168,255,.10);
+}

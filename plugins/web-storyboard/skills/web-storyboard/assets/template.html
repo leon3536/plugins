@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!--sb:title--></title>
+<meta name="description" content="<!--sb:description-->">
+<meta name="color-scheme" content="dark light">
+<!--sb:fonts-->
+<style>
+/* ---- host tokens: brand values live here and nowhere else ---- */
+<!--sb:tokens-->
+/* ---- storyboard structure, layout, and scale ---- */
+<!--sb:css-->
+/* ---- per-deck overrides ---- */
+<!--sb:extra-css-->
+</style>
+</head>
+<body<!--sb:body-attrs-->>
+
+<!-- Deck chrome. HTML mode only: in React mode the components render their
+     own chrome and this block is empty, or you get two of everything. -->
+<!--sb:chrome-->
+
+<!-- React mode mounts here. HTML mode has its slides written in directly. -->
+<main id="sb-root">
+<!--sb:slides-->
+</main>
+
+<!-- Edits made in the browser. "Save file" writes them here, and
+     deck.config.json "edits" can pre-fill it at build time. -->
+<script type="application/json" id="sb-edits"><!--sb:edits--></script>
+
+<!-- noscript stays above the scripts. tools.js copies the page as it starts,
+     and anything after the running script is not in that copy. -->
+<noscript>
+  <style>
+    .sb-progress,.sb-dots,.sb-hud,.sb-hint{display:none}
+    [data-reveal]{opacity:1 !important; transform:none !important}
+  </style>
+</noscript>
+
+<!-- React mode: the compiled deck, React, and GSAP, all inlined. -->
+<script>
+<!--sb:bundle-->
+</script>
+
+<!-- HTML mode: the zero-dependency runtime. Empty in React mode. -->
+<script>
+<!--sb:runtime-->
+</script>
+</body>
+</html>

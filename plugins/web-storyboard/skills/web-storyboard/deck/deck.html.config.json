@@ -1,0 +1,15 @@
+{
+  "title": "Web Storyboard (HTML mode)",
+  "description": "The same deck with no build dependencies at all.",
+
+  "//": "The zero-dependency escape hatch. node scripts/build.mjs --config deck/deck.html.config.json",
+  "tokens": "../assets/tokens.placeholder.css",
+  "mode": "html",
+  "slides": "slides.html",
+  "extraCss": null,
+  "tools": true,
+  "edits": null,
+  "fonts": "",
+  "out": "../dist/html-mode.html",
+  "expect": { "slides": 6, "walkPanels": 4 }
+}

@@ -1,0 +1,1936 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Storyboard (HTML mode)</title>
+<meta name="description" content="The same deck with no build dependencies at all.">
+<meta name="color-scheme" content="dark light">
+
+<style>
+/* ---- host tokens: brand values live here and nowhere else ---- */
+/* ============================================================================
+   tokens.placeholder.css — NEUTRAL PLACEHOLDERS. Replace, do not extend.
+
+   This file exists so the storyboard renders standalone. In the host skill,
+   delete it and point the build at the skill's own token file. The contract
+   below is the full list storyboard.css reads. Anything you leave undefined
+   falls back to a neutral value, so a partial token file still works.
+
+   Mapping from a pptx theme:
+     Theme fonts   Major/Minor  -> --sb-font
+     Theme colour  Accent 1     -> --sb-accent-light / --sb-accent-dark
+     Theme colour  Accent 2     -> --sb-action
+     Theme colour  Text 1       -> --sb-ink
+     Theme colour  Background 2 -> --sb-canvas-light
+   ========================================================================== */
+
+:root{
+  /* type ------------------------------------------------------------------ */
+  --sb-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sb-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+
+  /* page ------------------------------------------------------------------ */
+  --sb-bg: #101014;
+
+  /* canvases. Any valid background value: colour, gradient, image. --------- */
+  --sb-canvas-base:  #101014;
+  --sb-canvas-deep:  radial-gradient(120% 120% at 12% 0%, #232350 0%, #16162f 48%, #0c0c1e 100%);
+  --sb-canvas-dark:  radial-gradient(120% 100% at 85% 10%, #232228 0%, #17171a 55%, #0f0f12 100%);
+  --sb-canvas-light: #efeeed;
+  --sb-canvas-white: #ffffff;
+
+  /* foreground per canvas family ------------------------------------------ */
+  --sb-fg-dark: #ffffff;
+  --sb-muted-dark: #b9bccd;
+  --sb-line-dark: rgba(255,255,255,.16);
+  --sb-accent-dark: #93a8ff;
+
+  --sb-fg-light: #0d0d10;
+  --sb-muted-light: #55524f;
+  --sb-line-light: #e0dfe6;
+  --sb-accent-light: #3f3ad0;
+
+  /* panels sit on a single light surface on every canvas ------------------ */
+  --sb-surface: #ffffff;
+  --sb-surface-line: #e4e4ec;
+  --sb-ink: #101014;
+  --sb-panel-head: #3f3ad0;
+  --sb-elev: 0 1px 2px rgba(16,16,30,.06), 0 10px 30px -8px rgba(16,16,30,.16);
+  --sb-bullet: #6285e7;
+
+  /* accents. --sb-action is the reserved emphasis colour: use it for the
+     active dot, the one number that matters, and the single call to action.
+     Spending it anywhere else costs you the emphasis. -------------------- */
+  --sb-action: #b5d61e;
+  --sb-action-deep: #788413;
+
+  --sb-gradient: linear-gradient(118deg, #3f3ad0, #6285e7);
+  --sb-gradient-action: linear-gradient(118deg, #788413, #b5d61e);
+  --sb-gradient-text: linear-gradient(100deg, #93a8ff, #c7d9fb 50%, #b5d61e);
+
+  /* chrome ---------------------------------------------------------------- */
+  --sb-chip-bg: rgba(147,168,255,.16);
+  --sb-chip-fg: #93a8ff;
+  --sb-chip-action-bg: rgba(181,214,30,.20);
+  --sb-chip-action-fg: #788413;
+  --sb-dot: rgba(150,150,160,.45);
+  --sb-dot-on: #b5d61e;
+  --sb-wm: rgba(147,168,255,.10);
+}
+
+/* ---- storyboard structure, layout, and scale ---- */
+/* ============================================================================
+   storyboard.css — headless layout, structure, and motion scaffolding.
+
+   Contains NO brand values. Every colour, font, and canvas resolves through a
+   --sb-* custom property with a neutral fallback. The host skill supplies the
+   real values in its own tokens file, loaded BEFORE this one.
+
+   Everything is namespaced `sb-` so this can be grafted into a skill that
+   already ships CSS without collisions.
+
+   Sizing model: one fluid unit, --sb-fit, defined as min(1vw, 1.7778vh).
+   On a true 16:9 viewport the two terms are equal. On anything taller than
+   16:9 (16:10, a maximised browser with chrome) the height term wins and the
+   whole slide scales down instead of overflowing. Size everything in fit
+   units and a slide holds its proportions across every standard viewport.
+   ========================================================================== */
+
+/* ------------------------------- scale ---------------------------------- */
+
+:root{
+  --sb-fit: min(1vw, 1.7778vh);
+
+  --sb-inner-max: 1480px;
+  --sb-pad-y: calc(6 * var(--sb-fit));
+  --sb-pad-x: calc(5 * var(--sb-fit));
+  --sb-gap: max(12px, calc(1.5 * var(--sb-fit)));
+  --sb-panel-pad: max(16px, calc(1.7 * var(--sb-fit)));
+  --sb-radius: 16px;
+
+  --sb-dur: .7s;
+  --sb-ease: cubic-bezier(.16,.84,.44,1);
+
+  /* Type scale. Fit units in the middle, px floor and ceiling on the ends.
+     The floor keeps small laptops legible. The ceiling stops 4K blow-up.
+     The ceilings are set for a room, not a desk. A 17px body line is fine on a
+     laptop and unreadable from the back row of a 1080p projection, so the
+     ceiling sits near PowerPoint's default body size at that resolution. The
+     floors are what keep a windowed 1366 laptop legible. Both ends are px on
+     purpose: only the middle should be fluid. */
+  --sb-h1:    clamp(34px, calc(6.20 * var(--sb-fit)), 112px);
+  --sb-h2:    clamp(26px, calc(4.00 * var(--sb-fit)), 68px);
+  --sb-h3:    clamp(15px, calc(1.45 * var(--sb-fit)), 26px);
+  --sb-lead:  clamp(15px, calc(1.65 * var(--sb-fit)), 30px);
+  --sb-body:  clamp(13px, calc(1.15 * var(--sb-fit)), 21px);
+  --sb-micro: clamp(10px, calc(0.86 * var(--sb-fit)), 15px);
+  --sb-stat:  clamp(38px, calc(5.40 * var(--sb-fit)), 92px);
+}
+
+/* ------------------------------- reset ---------------------------------- */
+
+*,*::before,*::after{box-sizing:border-box; margin:0; padding:0}
+
+/* scroll-behavior stays auto on purpose. The runtime owns scroll animation.
+   Setting it to smooth here makes CSS and JS fight and produces stutter. */
+html{scroll-behavior:auto; -webkit-text-size-adjust:100%}
+
+body{
+  font-family:var(--sb-font, system-ui, -apple-system, "Segoe UI", sans-serif);
+  background:var(--sb-bg, #101014);
+  color:var(--sb-fg, #ffffff);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  /* clip, not hidden: `overflow-x:hidden` on an ancestor kills position:sticky,
+     which is what pins the horizontal walk. */
+  overflow-x:clip;
+}
+
+/* ------------------------------ canvases --------------------------------
+   A canvas rebinds the foreground tokens locally, so components never need
+   `.sb-c-light .thing` overrides. Add a canvas by copying one block.
+   ------------------------------------------------------------------------ */
+
+.sb-slide{
+  --sb-canvas: var(--sb-canvas-base, #101014);
+  --sb-fg:     var(--sb-fg-dark, #ffffff);
+  --sb-muted:  var(--sb-muted-dark, #b9bccd);
+  --sb-line:   var(--sb-line-dark, rgba(255,255,255,.16));
+  --sb-accent: var(--sb-accent-dark, #93a8ff);
+}
+.sb-c-deep{
+  --sb-canvas: var(--sb-canvas-deep, radial-gradient(120% 120% at 12% 0%, #232350 0%, #16162f 48%, #0c0c1e 100%));
+  --sb-fg:     var(--sb-fg-dark, #ffffff);
+  --sb-muted:  var(--sb-muted-dark, #c3c7dc);
+  --sb-line:   var(--sb-line-dark, rgba(255,255,255,.18));
+  --sb-accent: var(--sb-accent-dark, #93a8ff);
+}
+.sb-c-dark{
+  --sb-canvas: var(--sb-canvas-dark, radial-gradient(120% 100% at 85% 10%, #232228 0%, #17171a 55%, #0f0f12 100%));
+  --sb-fg:     var(--sb-fg-dark, #ffffff);
+  --sb-muted:  var(--sb-muted-dark, #b9bccd);
+  --sb-line:   var(--sb-line-dark, rgba(255,255,255,.14));
+  --sb-accent: var(--sb-accent-dark, #93a8ff);
+}
+.sb-c-light{
+  --sb-canvas: var(--sb-canvas-light, #efeeed);
+  --sb-fg:     var(--sb-fg-light, #0d0d10);
+  --sb-muted:  var(--sb-muted-light, #55524f);
+  --sb-line:   var(--sb-line-light, #e0dfe6);
+  --sb-accent: var(--sb-accent-light, #3a2fd0);
+}
+.sb-c-white{
+  --sb-canvas: var(--sb-canvas-white, #ffffff);
+  --sb-fg:     var(--sb-fg-light, #0d0d10);
+  --sb-muted:  var(--sb-muted-light, #55524f);
+  --sb-line:   var(--sb-line-light, #e0dfe6);
+  --sb-accent: var(--sb-accent-light, #3a2fd0);
+}
+
+/* ------------------------------- slides ---------------------------------- */
+
+.sb-slide{
+  position:relative;
+  /* The tools sit in the top padding. Never let it get shorter than them. */
+  --sb-pad-top: max(var(--sb-pad-y), 62px);
+  min-height:100vh;
+  min-height:100svh;            /* svh dodges the mobile URL-bar resize */
+  display:grid;
+  place-items:center;
+  padding:var(--sb-pad-top) var(--sb-pad-x) var(--sb-pad-y);
+  overflow:clip;
+  isolation:isolate;
+  background:var(--sb-canvas);
+  color:var(--sb-fg);
+}
+
+.sb-inner{
+  position:relative;
+  z-index:2;
+  width:100%;
+  max-width:var(--sb-inner-max);
+  transform-origin:top center;  /* the runtime's fit-to-viewport scale pivots here */
+}
+.sb-inner.sb-wide{max-width:1720px}
+.sb-inner.sb-narrow{max-width:1080px}
+
+/* Decorative layers. Keep them behind the content and out of the a11y tree. */
+.sb-blob{position:absolute; border-radius:50%; filter:blur(64px); z-index:0; pointer-events:none}
+.sb-rail{position:absolute; left:0; top:0; bottom:0; width:8px; z-index:3;
+  background:linear-gradient(180deg, var(--sb-action, #b5d61e), var(--sb-action-deep, #788413))}
+.sb-wm{position:absolute; right:3.5vw; top:var(--sb-pad-y); z-index:1; pointer-events:none; user-select:none;
+  font:700 clamp(72px, calc(14 * var(--sb-fit)), 210px)/1 var(--sb-font, sans-serif);
+  letter-spacing:-.05em; color:var(--sb-wm, rgba(147,168,255,.10))}
+
+/* -------------------------------- type ----------------------------------- */
+
+/* Even line lengths in headings, no lone last word in prose. */
+.sb-slide :is(h1,h2,h3,.sb-quote,.sb-punch){text-wrap:balance}
+.sb-slide :is(p,li,.sb-caption){text-wrap:pretty}
+
+.sb-kicker{
+  font:600 var(--sb-micro)/1.2 var(--sb-mono, ui-monospace, monospace);
+  letter-spacing:.16em; text-transform:uppercase;
+  color:var(--sb-accent); margin-bottom:calc(1.2 * var(--sb-fit));
+}
+.sb-slide h1{font-size:var(--sb-h1); font-weight:600; line-height:1.02; letter-spacing:-.03em}
+.sb-slide h2{font-size:var(--sb-h2); font-weight:600; line-height:1.07; letter-spacing:-.025em}
+.sb-slide h3{font-size:var(--sb-h3); font-weight:600; letter-spacing:-.01em}
+
+.sb-lead{font-size:var(--sb-lead); line-height:1.5; color:var(--sb-muted); max-width:54ch; margin-top:calc(1.4 * var(--sb-fit))}
+.sb-note{font-size:var(--sb-body); line-height:1.5; color:var(--sb-muted); max-width:74ch; margin-top:calc(1.2 * var(--sb-fit))}
+.sb-caption{display:block; font-size:var(--sb-micro); color:var(--sb-muted); margin-top:calc(.8 * var(--sb-fit)); line-height:1.45}
+.sb-punch{margin-top:calc(2 * var(--sb-fit)); font-size:var(--sb-lead); font-weight:600; color:var(--sb-action, var(--sb-accent)); letter-spacing:-.01em}
+.sb-grad{background:var(--sb-gradient-text, linear-gradient(100deg,#93a8ff,#c7d9fb 50%,#b5d61e));
+  -webkit-background-clip:text; background-clip:text; color:transparent}
+
+.sb-kbd{display:inline-block; font:600 .9em/1 var(--sb-mono, monospace); padding:.28em .5em;
+  border:1px solid var(--sb-line); border-radius:4px; vertical-align:baseline}
+
+/* -------------------------------- chips ---------------------------------- */
+
+.sb-chips{display:flex; flex-wrap:wrap; gap:calc(.7 * var(--sb-fit)); margin-top:calc(1.2 * var(--sb-fit))}
+.sb-chip{
+  display:inline-flex; align-items:center; gap:8px;
+  font:600 var(--sb-micro)/1 var(--sb-mono, monospace);
+  letter-spacing:.07em; text-transform:uppercase;
+  padding:.62em .95em; border-radius:3px;
+  background:var(--sb-chip-bg, rgba(147,168,255,.16));
+  color:var(--sb-chip-fg, var(--sb-accent));
+}
+.sb-chip-action{background:var(--sb-chip-action-bg, rgba(181,214,30,.20)); color:var(--sb-chip-action-fg, var(--sb-action-deep, #788413))}
+
+/* One chip token pair cannot read on both a dark and a light canvas. The
+   plain pair is written for dark, the action pair for light; swap the other. */
+:is(.sb-c-light,.sb-c-white) :is(.sb-chip:not(.sb-chip-action),.sb-badge){color:var(--sb-chip-fg-light, var(--sb-accent))}
+:is(.sb-c-deep,.sb-c-dark) .sb-chip-action{color:var(--sb-chip-action-fg-dark, var(--sb-action, #b5d61e))}
+
+/* -------------------------------- grids ---------------------------------- */
+
+.sb-grid{display:grid; gap:var(--sb-gap); margin-top:calc(2.2 * var(--sb-fit))}
+.sb-g2{grid-template-columns:repeat(2,1fr)}
+.sb-g3{grid-template-columns:repeat(3,1fr)}
+.sb-g4{grid-template-columns:repeat(4,1fr)}
+.sb-g5{grid-template-columns:repeat(5,1fr)}
+.sb-g23{grid-template-columns:1.3fr 1fr}
+.sb-g32{grid-template-columns:1fr 1.25fr}
+
+/* Panels stay a light surface on every canvas. One surface treatment means
+   one shadow, one border, and no per-canvas overrides to maintain. */
+.sb-panel{
+  position:relative;
+  background:var(--sb-surface, #ffffff);
+  color:var(--sb-ink, #101014);
+  border:1px solid var(--sb-surface-line, #e4e4ec);
+  border-radius:var(--sb-radius);
+  padding:var(--sb-panel-pad);
+  /* The canvas line is white on a dark canvas and would vanish in here. */
+  --sb-line:var(--sb-surface-line, #e4e4ec);
+  box-shadow:var(--sb-elev, 0 0 18px rgba(90,110,200,.14));
+}
+.sb-panel h3{color:var(--sb-panel-head, var(--sb-accent-light, #3a2fd0))}
+.sb-panel p{font-size:var(--sb-body); color:var(--sb-muted-light, #55524f); margin-top:.5em; line-height:1.48}
+.sb-panel > .sb-strip{height:5px; margin:calc(-1 * var(--sb-panel-pad)) calc(-1 * var(--sb-panel-pad)) calc(1.1 * var(--sb-fit));
+  border-radius:var(--sb-radius) var(--sb-radius) 0 0; background:var(--sb-gradient, linear-gradient(118deg,#3a2fd0,#6285e7))}
+.sb-panel > .sb-strip.sb-strip-action{background:var(--sb-gradient-action, linear-gradient(118deg,#788413,#b5d61e))}
+.sb-panel-flat{box-shadow:none}
+
+/* Icon on a panel. Any SVG component works; lucide-react is what the example uses. */
+.sb-ico{display:block; color:var(--sb-ico, var(--sb-accent-light, #3a2fd0)); margin-bottom:max(8px, calc(1 * var(--sb-fit)))}
+.sb-ico svg{display:block; width:clamp(22px, calc(2.1 * var(--sb-fit)), 38px); height:auto; aspect-ratio:1; stroke-width:1.75}
+
+.sb-list{list-style:none; margin-top:.6em}
+.sb-list li{position:relative; padding-left:19px; margin-top:.55em; font-size:var(--sb-body);
+  color:var(--sb-muted-light, #55524f); line-height:1.45}
+.sb-list li::before{content:""; position:absolute; left:0; top:.55em; width:7px; height:7px; border-radius:2px;
+  background:var(--sb-bullet, var(--sb-accent-light, #3a2fd0))}
+.sb-list b{color:var(--sb-ink, #101014)}
+
+.sb-label{font:600 var(--sb-micro)/1.2 var(--sb-mono, monospace); letter-spacing:.09em;
+  text-transform:uppercase; color:var(--sb-muted-light, #55524f); margin-bottom:.5em}
+
+/* ------------------------------- stats ----------------------------------- */
+
+.sb-stat{display:block; font-weight:600; font-size:var(--sb-stat); line-height:1; letter-spacing:-.02em;
+  color:var(--sb-action, var(--sb-accent)); margin-top:calc(1.4 * var(--sb-fit))}
+.sb-statrow{display:grid; grid-template-columns:repeat(3,1fr); gap:calc(2 * var(--sb-fit)); margin-top:calc(2.4 * var(--sb-fit))}
+.sb-statrow .sb-mid{display:block; font-weight:600; font-size:clamp(18px, calc(2.1 * var(--sb-fit)), 30px); letter-spacing:-.02em}
+
+/* The action colour is usually too pale for text on a light canvas. */
+:is(.sb-c-light,.sb-c-white) :is(.sb-stat,.sb-punch){color:var(--sb-action-text-light, var(--sb-action-deep, var(--sb-accent)))}
+
+/* ------------------------------ flow row --------------------------------- */
+
+.sb-flow{display:flex; align-items:center; gap:var(--sb-gap); margin-top:calc(2 * var(--sb-fit)); flex-wrap:wrap}
+.sb-flow-col{display:flex; flex-direction:column; gap:calc(.8 * var(--sb-fit)); flex:1 1 0; min-width:200px}
+.sb-flow-box{background:var(--sb-surface, #fff); color:var(--sb-ink, #101014); border:1px solid var(--sb-surface-line, #e4e4ec);
+  border-radius:8px; padding:calc(1.1 * var(--sb-fit)); font-size:var(--sb-body); line-height:1.4}
+.sb-arrow{flex:0 0 auto; font-size:calc(2 * var(--sb-fit)); font-weight:700; color:var(--sb-accent)}
+
+/* --------------------------- horizontal walk -----------------------------
+   A pinned, horizontally scrolling sequence. Pure CSS sticky plus one
+   transform from the runtime. No scroll-jacking library, no pin-spacer.
+
+   Height is set from --sb-steps: N panels take N screens of scroll.
+   IMPORTANT: .sb-walk must keep overflow visible. Any clipped ancestor
+   breaks position:sticky and the pin silently stops working.
+   ------------------------------------------------------------------------ */
+
+.sb-walk{
+  --sb-steps:4;
+  display:block;
+  padding:0;
+  overflow:visible;
+  height:calc(var(--sb-steps) * 100vh);
+  height:calc(var(--sb-steps) * 100svh);
+  /* .sb-slide sets place-items:center for its grid layout. Chromium now
+     applies justify-self to block-level boxes too, so that centring leaks
+     onto .sb-walk-vp, shrink-wraps it to max-content, and silently kills the
+     pin. Reset it here and pin the widths below. Do not remove either. */
+  place-items:normal;
+}
+.sb-walk-vp{
+  position:sticky; top:0;
+  width:100%; justify-self:stretch;
+  height:100vh; height:100svh;
+  overflow:hidden;
+  background:var(--sb-canvas);
+}
+.sb-walk-track{display:flex; width:100%; height:100%; will-change:transform}
+.sb-walk-panel{
+  flex:0 0 100vw; height:100%;
+  display:grid; place-items:center;
+  padding:var(--sb-pad-top) var(--sb-pad-x) var(--sb-pad-y);
+  position:relative;
+}
+.sb-walk-panel > .sb-inner{max-width:1180px}
+.sb-walk-ghost{position:absolute; left:4vw; top:8vh; z-index:0; pointer-events:none; user-select:none;
+  font:700 clamp(90px, calc(17 * var(--sb-fit)), 260px)/1 var(--sb-font, sans-serif);
+  letter-spacing:-.06em; color:var(--sb-wm, rgba(147,168,255,.10))}
+.sb-walk-prog{margin-top:calc(1.4 * var(--sb-fit)); font:600 var(--sb-micro)/1 var(--sb-mono, monospace);
+  letter-spacing:.08em; text-transform:uppercase; color:var(--sb-muted)}
+
+/* ------------------------------- chrome ---------------------------------- */
+
+.sb-progress{position:fixed; top:0; left:0; z-index:50; height:4px; width:100%;
+  transform:scaleX(0); transform-origin:0 50%;
+  background:var(--sb-gradient, linear-gradient(90deg,#3a2fd0,#6285e7,#b5d61e))}
+
+.sb-dots{position:fixed; right:18px; top:50%; transform:translateY(-50%); z-index:40;
+  display:flex; flex-direction:column; gap:8px}
+.sb-dots button{width:9px; height:9px; padding:0; border:0; border-radius:999px; cursor:pointer;
+  background:var(--sb-dot, rgba(150,150,160,.45)); transition:transform .25s, background .25s}
+.sb-dots button.sb-on{background:var(--sb-dot-on, var(--sb-action, #b5d61e)); transform:scale(1.45)}
+.sb-dots button:focus-visible{outline:2px solid var(--sb-accent); outline-offset:3px}
+
+.sb-hud{position:fixed; left:18px; bottom:15px; z-index:40; mix-blend-mode:difference;
+  font:600 var(--sb-micro)/1.3 var(--sb-mono, monospace); letter-spacing:.04em; color:#8fa6ff}
+.sb-hud .sb-ct{opacity:.7}
+
+.sb-hint{position:fixed; right:18px; bottom:15px; z-index:40; cursor:pointer; transition:opacity .5s;
+  font:500 var(--sb-micro)/1 var(--sb-mono, monospace); color:var(--sb-ink, #101014);
+  background:color-mix(in srgb, var(--sb-surface, #fff) 88%, transparent); border:1px solid var(--sb-surface-line, #e4e4ec);
+  padding:8px 12px; border-radius:5px}
+
+/* ------------------------------- tools -----------------------------------
+   Edit, full screen, and notes, on every slide. Tinted from the canvas's own
+   foreground, so they are translucent on any canvas without a new token.
+   ------------------------------------------------------------------------ */
+
+.sb-notes{display:none}
+
+.sb-tools{position:absolute; top:12px; right:16px; z-index:6; display:flex; gap:6px; transition:opacity .3s}
+.sb-tool{position:relative; display:grid; place-items:center; width:40px; height:40px; padding:0; cursor:pointer;
+  color:color-mix(in srgb, var(--sb-fg) 72%, transparent);
+  background:color-mix(in srgb, var(--sb-fg) 8%, transparent);
+  border:1px solid color-mix(in srgb, var(--sb-fg) 16%, transparent);
+  border-radius:12px; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  transition:color .2s, background .2s}
+.sb-tool svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
+.sb-tool:hover,.sb-tool:focus-visible{color:var(--sb-fg); background:color-mix(in srgb, var(--sb-fg) 18%, transparent)}
+.sb-tool[aria-pressed="true"]{color:var(--sb-action-fg, #101014); background:var(--sb-action, #b5d61e); border-color:transparent}
+.sb-tool.sb-has-notes::after{content:""; position:absolute; right:7px; top:7px; width:6px; height:6px; border-radius:50%; background:currentColor}
+@media (pointer:coarse){.sb-tool{width:44px; height:44px}}
+.sb-idle .sb-tools{opacity:0}
+.sb-idle .sb-tools:focus-within{opacity:1}
+
+.sb-editing [contenteditable]{outline:1px dashed color-mix(in srgb, currentColor 45%, transparent); outline-offset:4px;
+  border-radius:3px; cursor:text; min-width:1ch; min-height:1em}
+.sb-editing [contenteditable]:hover{outline-style:solid}
+.sb-editing [contenteditable]:focus{outline:2px solid currentColor}
+
+/* Bars and panels sit on the surface and ink pair, the one pair every token
+   file guarantees is readable. */
+.sb-editbar,.sb-sheet,.sb-toast{position:fixed; z-index:60; color:var(--sb-ink, #101014);
+  background:color-mix(in srgb, var(--sb-surface, #fff) 90%, transparent);
+  -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+  border:1px solid var(--sb-surface-line, #e4e4ec); box-shadow:0 10px 34px rgba(0,0,0,.24);
+  font-size:15px; line-height:1.4}
+:is(.sb-editbar,.sb-sheet,.sb-toast)[hidden]{display:none}
+.sb-editbar{left:50%; bottom:16px; translate:-50% 0; display:flex; flex-wrap:wrap; align-items:center; gap:6px;
+  width:max-content; max-width:calc(100vw - 32px); padding:6px 6px 6px 16px; border-radius:16px}
+.sb-editstatus{margin-right:10px}
+.sb-uibtn{font:600 15px/1 var(--sb-font, system-ui, sans-serif); min-height:40px; padding:0 14px; cursor:pointer;
+  color:inherit; background:none; border:1px solid var(--sb-surface-line, #e4e4ec); border-radius:10px}
+.sb-uibtn:hover{background:color-mix(in srgb, currentColor 8%, transparent)}
+.sb-uibtn:disabled{opacity:.45; cursor:default}
+.sb-uibtn-main{color:var(--sb-surface, #fff); background:var(--sb-ink, #101014); border-color:transparent}
+.sb-uibtn-main:hover{background:color-mix(in srgb, var(--sb-ink, #101014) 85%, var(--sb-surface, #fff))}
+
+.sb-sheet{left:50%; bottom:16px; translate:-50% 0; width:min(880px, calc(100vw - 32px)); padding:10px 10px 0 18px; border-radius:18px}
+.sb-notes-open .sb-editbar{bottom:calc(32px + min(38vh, 320px))}
+.sb-sheet-top{display:flex; flex-wrap:wrap; align-items:center; gap:6px}
+.sb-sheet-head{flex:1 1 180px; font-weight:600}
+.sb-sheet-text{display:block; width:100%; height:calc(min(38vh, 320px) - 64px); margin-top:6px; padding:4px 8px 14px 0; resize:none;
+  border:0; outline:0; background:none; color:inherit; font:400 17px/1.55 var(--sb-font, system-ui, sans-serif)}
+.sb-sheet:has(.sb-sheet-text:focus-visible){border-color:currentColor}
+:is(.sb-notes-open,.sb-is-editing) :is(.sb-hud,.sb-hint){visibility:hidden}
+
+.sb-toast{left:50%; top:16px; translate:-50% 0; z-index:70; display:flex; align-items:center; gap:12px;
+  max-width:calc(100vw - 32px); padding:10px 16px; border-radius:14px}
+
+/* ------------------------------- reveal ---------------------------------- */
+
+html.sb-js [data-reveal]{
+  opacity:0; transform:translateY(38px);
+  transition:opacity var(--sb-dur) var(--sb-ease), transform var(--sb-dur) var(--sb-ease);
+  will-change:opacity, transform;
+}
+html.sb-js .sb-grid > [data-reveal]{transform:translateY(46px) rotateX(12deg); transform-origin:50% 120%}
+html.sb-js .sb-grid{perspective:1600px}
+html.sb-js [data-reveal].sb-in{opacity:1; transform:none; will-change:auto}
+
+/* ------------------------------- polish ----------------------------------
+   The pieces that separate a page which merely works from one that looks
+   finished. All token-driven: nothing below contains a brand value.
+   ------------------------------------------------------------------------ */
+
+/* Selection and focus. Two things every hand-built page forgets, and the
+   first two things a designer notices. */
+::selection{background:var(--sb-action, #b5d61e); color:var(--sb-action-fg, #101014)}
+.sb-slide a{color:var(--sb-accent); text-underline-offset:3px; text-decoration-thickness:1px}
+.sb-slide a:hover{text-decoration-thickness:2px}
+:where(a,button,[tabindex]):focus-visible{outline:2px solid var(--sb-accent); outline-offset:3px; border-radius:3px}
+
+/* A gradient underline. The restrained alternative to gradient text: it marks
+   a phrase without turning the headline into a logo. */
+.sb-underline{
+  background-image:var(--sb-gradient-action, linear-gradient(90deg,#788413,#b5d61e));
+  background-repeat:no-repeat; background-position:0 88%;
+  background-size:100% .16em; padding-bottom:.04em;
+}
+
+/* Hairline divider. Fades at both ends so it reads as a seam, not a border. */
+.sb-rule{
+  height:1px; margin:calc(2 * var(--sb-fit)) 0; border:0;
+  background:linear-gradient(90deg, transparent, var(--sb-line) 12%, var(--sb-line) 88%, transparent);
+}
+
+/* Pull quote. One per deck. A second one turns the deck into a testimonial page. */
+.sb-quote{
+  position:relative; margin-top:calc(2 * var(--sb-fit));
+  padding-left:calc(1.6 * var(--sb-fit));
+  border-left:3px solid var(--sb-accent);
+  font-size:var(--sb-lead); line-height:1.42; letter-spacing:-.01em; max-width:46ch;
+}
+.sb-quote cite{display:block; margin-top:.7em; font:600 var(--sb-micro)/1.3 var(--sb-mono, monospace);
+  letter-spacing:.09em; text-transform:uppercase; color:var(--sb-muted); font-style:normal}
+
+/* Table. Six rows visible is the budget; anything longer belongs in an
+   appendix. Scrolls inside itself rather than pushing a page scrollbar. */
+.sb-tablewrap{overflow-x:auto; margin-top:calc(1.8 * var(--sb-fit)); border-radius:var(--sb-radius)}
+.sb-table{width:100%; border-collapse:collapse; font-size:var(--sb-body); background:var(--sb-surface, #fff); color:var(--sb-ink, #101014)}
+.sb-table th,.sb-table td{text-align:left; padding:calc(.85 * var(--sb-fit)) calc(1.1 * var(--sb-fit));
+  border-bottom:1px solid var(--sb-surface-line, #e4e4ec)}
+.sb-table th{font:600 var(--sb-micro)/1.2 var(--sb-mono, monospace); letter-spacing:.09em;
+  text-transform:uppercase; color:var(--sb-muted-light, #55524f); white-space:nowrap}
+.sb-table tbody tr:last-child td{border-bottom:0}
+.sb-table td.sb-num{font-variant-numeric:tabular-nums; text-align:right}
+
+/* Meter. A proportion you can read at a glance without a chart library.
+   scaleX, not width, so it can be animated on a scroll frame for free. */
+.sb-meter{height:7px; border-radius:99px; overflow:hidden; margin-top:.7em;
+  background:color-mix(in srgb, var(--sb-line) 70%, transparent)}
+.sb-meter > i{display:block; height:100%; transform-origin:0 50%;
+  background:var(--sb-gradient, linear-gradient(90deg,#3a2fd0,#6285e7))}
+.sb-meter.sb-meter-action > i{background:var(--sb-gradient-action, linear-gradient(90deg,#788413,#b5d61e))}
+
+/* Images and inline SVG. An explicit aspect-ratio reserves the space before
+   the file decodes, which is the same bug as an unloaded font: every scroll
+   offset below it shifts when it arrives. */
+.sb-figure{margin-top:calc(1.6 * var(--sb-fit)); border-radius:var(--sb-radius); overflow:hidden;
+  border:1px solid var(--sb-line)}
+.sb-figure img,.sb-figure svg{display:block; width:100%; height:auto}
+.sb-slide svg{max-width:100%}
+
+/* Numbered badge, for a step or a rank. Round, mono, sits inline with a heading. */
+.sb-badge{display:inline-flex; align-items:center; justify-content:center;
+  width:2em; height:2em; border-radius:99px; flex:0 0 auto;
+  font:600 var(--sb-micro)/1 var(--sb-mono, monospace);
+  background:var(--sb-chip-bg, rgba(147,168,255,.16)); color:var(--sb-chip-fg, var(--sb-accent))}
+
+/* Panels lift very slightly under a real pointer. Skipped on touch, where
+   there is no hover and the state would stick after a tap. */
+@media (hover:hover) and (prefers-reduced-motion: no-preference){
+  .sb-panel{transition:transform .28s var(--sb-ease), box-shadow .28s var(--sb-ease)}
+  .sb-panel:hover{transform:translateY(-3px); box-shadow:var(--sb-elev-hover, 0 6px 26px rgba(90,110,200,.20))}
+}
+
+/* ---------------------------- responsive --------------------------------- */
+
+@media (max-width:920px){
+  .sb-dots,.sb-hint{display:none}   /* the hint is about keys a phone does not have */
+  .sb-g2,.sb-g3,.sb-g4,.sb-g5,.sb-g23,.sb-g32,.sb-statrow{grid-template-columns:1fr}
+  .sb-flow{flex-direction:column; align-items:stretch}
+  .sb-arrow{transform:rotate(90deg); align-self:center}
+  .sb-walk{height:auto}
+  .sb-walk-vp{position:static; height:auto; overflow:visible}
+  .sb-walk-track{flex-direction:column; transform:none !important}
+  .sb-walk-panel{flex:0 0 auto; min-height:100svh}
+}
+
+/* --------------------------- reduced motion ------------------------------ */
+
+@media (prefers-reduced-motion: reduce){
+  html.sb-js [data-reveal]{opacity:1 !important; transform:none !important; transition:none}
+  .sb-walk-track{transition:none}
+}
+
+/* ------------------------------- print -----------------------------------
+   One slide per page. Good enough for a PDF handout from the browser.
+   Print at Landscape, no margins, background graphics on.
+   ------------------------------------------------------------------------ */
+
+@media print{
+  .sb-progress,.sb-dots,.sb-hud,.sb-hint,.sb-tools,.sb-editbar,.sb-sheet,.sb-toast{display:none !important}
+  .sb-slide{min-height:auto; height:auto; break-after:page; page-break-after:always}
+  .sb-walk{height:auto}
+  .sb-walk-vp{position:static; height:auto; overflow:visible}
+  .sb-walk-track{flex-direction:column; transform:none !important}
+  .sb-walk-panel{break-after:page; min-height:auto}
+  html.sb-js [data-reveal]{opacity:1 !important; transform:none !important}
+}
+
+/* ------------------------------- debug -----------------------------------
+   Add class `sb-debug` to <body> to see the safe area and any slide the
+   runtime had to shrink. Never ship with this on.
+   ------------------------------------------------------------------------ */
+
+body.sb-debug .sb-inner{outline:1px dashed rgba(255,0,120,.5)}
+body.sb-debug .sb-inner[data-sb-scale]{outline:2px solid rgba(255,0,120,.9)}
+body.sb-debug .sb-inner[data-sb-scale]::after{
+  content:"scaled to " attr(data-sb-scale); position:absolute; right:0; top:-1.4em;
+  font:600 11px/1 var(--sb-mono, monospace); color:#ff0078;
+}
+
+/* ---- per-deck overrides ---- */
+
+</style>
+</head>
+<body>
+
+<!-- Deck chrome. HTML mode only: in React mode the components render their
+     own chrome and this block is empty, or you get two of everything. -->
+<div class="sb-progress" aria-hidden="true"></div>
+<nav class="sb-dots" aria-label="Slide navigation"></nav>
+<div class="sb-hud" aria-hidden="true"><span class="sb-ct">01 / 01</span>&nbsp;&nbsp;<span class="sb-tt"></span></div>
+<div class="sb-hint" role="note">scroll, or &darr; &uarr; to step &middot; f for fullscreen &middot; e to edit &middot; n for notes</div>
+
+<!-- React mode mounts here. HTML mode has its slides written in directly. -->
+<main id="sb-root">
+<!-- =========================================================================
+     slides.html — the deck. One section.sb-slide per pptx slide.
+
+     This file is the worked example and the starting point. Replace the
+     content, keep the structure. Every pattern the runtime supports appears
+     at least once below.
+
+     Rules that keep it fitting on a 16:9 laptop:
+       One idea per slide. One h2. Six panels maximum.
+       Body copy under 24 words per panel.
+       Never nest a .sb-grid more than one level deep.
+     ====================================================================== -->
+
+<!-- 1 · TITLE ------------------------------------------------------------ -->
+<section class="sb-slide sb-c-deep" data-title="Title">
+  <span class="sb-rail" aria-hidden="true"></span>
+  <div class="sb-wm" data-parallax="0.2" aria-hidden="true">01</div>
+  <div class="sb-blob" data-parallax="0.35" aria-hidden="true"
+       style="width:640px;height:640px;background:rgba(147,168,255,.30);left:-130px;top:-110px"></div>
+  <div class="sb-inner">
+    <div class="sb-kicker" data-reveal>Programme name &middot; Readout</div>
+    <h1 data-reveal>The claim, in <span class="sb-grad">seven words</span> or fewer</h1>
+    <p class="sb-lead" data-reveal>
+      One sentence that states the argument. Not an agenda, not a scope note.
+      The reader should be able to disagree with it.
+    </p>
+    <div class="sb-chips" data-reveal>
+      <span class="sb-chip">Working draft</span>
+      <span class="sb-chip">Numbers illustrative</span>
+    </div>
+  </div>
+  <!-- Never shown on the slide. The notes button reads it from here. -->
+  <aside class="sb-notes" hidden>
+    <p>Say the claim, then stop. The slide holds the wording.</p>
+    <p>A second paragraph, for what to do if someone disagrees.</p>
+  </aside>
+</section>
+
+<!-- 2 · PROBLEM, four panels --------------------------------------------- -->
+<section class="sb-slide sb-c-light" data-title="The problem">
+  <div class="sb-inner">
+    <div class="sb-kicker" data-reveal>Straight from the brief</div>
+    <h2 data-reveal>State the problem in one line. No preamble.</h2>
+    <p class="sb-lead" data-reveal>
+      A short qualifier that scopes the problem and names the constraint.
+    </p>
+    <div class="sb-grid sb-g4">
+      <div class="sb-panel" data-reveal>
+        <h3>First workflow</h3>
+        <p>What it costs today, in hours or dollars. One number, sourced.</p>
+      </div>
+      <div class="sb-panel" data-reveal>
+        <h3>Second workflow</h3>
+        <p>The systems it spans and why the handoffs are the expensive part.</p>
+      </div>
+      <div class="sb-panel" data-reveal>
+        <h3>Third workflow</h3>
+        <p>The recurring deliverable, and the share of it that is data pulling.</p>
+      </div>
+      <div class="sb-panel" data-reveal>
+        <h3>Fourth workflow</h3>
+        <p>The ad hoc load that never appears on a roadmap.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · THE NUMBER ------------------------------------------------------- -->
+<section class="sb-slide sb-c-dark" data-title="The prize">
+  <div class="sb-inner">
+    <div class="sb-kicker" data-reveal>Napkin math &middot; illustrative</div>
+    <h2 data-reveal>Reclaim the hours. Raise the frontier.</h2>
+    <span class="sb-stat" data-count="9000" data-suffix=" hrs" data-reveal></span>
+    <span class="sb-caption" data-reveal>
+      a year, across the top three workflows. Only one input comes from the brief.
+      Full working in the appendix.
+    </span>
+    <div class="sb-statrow">
+      <div data-reveal>
+        <span class="sb-mid">2 to 3 headcount</span>
+        <span class="sb-caption">of capacity, after an honest discount</span>
+      </div>
+      <div data-reveal>
+        <span class="sb-mid">Quarterly to continuous</span>
+        <span class="sb-caption">so risk surfaces months earlier</span>
+      </div>
+      <div data-reveal>
+        <span class="sb-mid">The headline metric</span>
+        <span class="sb-caption">stays the objective. The lever is second.</span>
+      </div>
+    </div>
+    <p class="sb-punch" data-reveal>One sentence the audience can quote back.</p>
+  </div>
+</section>
+
+<!-- 4 · PINNED HORIZONTAL WALK ------------------------------------------
+     Four panels, four screens of scroll, one pin. Arrow keys step through
+     the sub-steps, so it presents like four slides and reads like one.
+     Use it once per deck for the sequence that carries the argument.
+     -------------------------------------------------------------------- -->
+<section class="sb-slide sb-walk sb-c-deep" data-title="The walk">
+  <div class="sb-walk-vp">
+    <div class="sb-walk-track">
+
+      <div class="sb-walk-panel">
+        <div class="sb-walk-ghost" aria-hidden="true">01</div>
+        <div class="sb-inner">
+          <div class="sb-chips"><span class="sb-chip">How we scored it</span></div>
+          <h2>Impact against effort, both discounted by confidence.</h2>
+          <p class="sb-lead">Defend the drivers, not the decimals.</p>
+          <div class="sb-walk-prog">1 / 4 &middot; keep scrolling</div>
+        </div>
+      </div>
+
+      <div class="sb-walk-panel">
+        <div class="sb-walk-ghost" aria-hidden="true">P1</div>
+        <div class="sb-inner">
+          <div class="sb-chips"><span class="sb-chip sb-chip-action">P1 &middot; Start here</span></div>
+          <h2>The biggest time sink, plus one quick win.</h2>
+          <ul class="sb-list" style="color:var(--sb-muted)">
+            <li><b>First item.</b> The named risk, stated plainly.</li>
+            <li><b>Second item.</b> The dependency that gates it.</li>
+            <li><b>Third item.</b> Where build against buy is still open.</li>
+          </ul>
+          <div class="sb-walk-prog">2 / 4 &middot; keep scrolling</div>
+        </div>
+      </div>
+
+      <div class="sb-walk-panel">
+        <div class="sb-walk-ghost" aria-hidden="true">P2</div>
+        <div class="sb-inner">
+          <div class="sb-chips"><span class="sb-chip">P2 &middot; Foundational</span></div>
+          <h2>High impact, heavier integration. Phase in.</h2>
+          <p class="sb-lead">These ride the data layer as it lands.</p>
+          <div class="sb-walk-prog">3 / 4 &middot; keep scrolling</div>
+        </div>
+      </div>
+
+      <div class="sb-walk-panel">
+        <div class="sb-walk-ghost" aria-hidden="true">P3</div>
+        <div class="sb-inner">
+          <div class="sb-chips"><span class="sb-chip">P3 &middot; Later</span></div>
+          <h2>Real value, weaker linkage. Sequenced last on purpose.</h2>
+          <p class="sb-lead">Validated with practitioners before anything locks.</p>
+          <div class="sb-walk-prog">4 / 4 &middot; onward</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- 5 · ARCHITECTURE FLOW ------------------------------------------------ -->
+<section class="sb-slide sb-c-dark" data-title="The architecture">
+  <div class="sb-inner">
+    <div class="sb-kicker" data-reveal>Real and runnable</div>
+    <h2 data-reveal>One context layer. Two consumers.</h2>
+    <div class="sb-flow" data-reveal>
+      <div class="sb-flow-col">
+        <div class="sb-flow-box">Signal in</div>
+        <div class="sb-flow-box">Usage trends</div>
+        <div class="sb-flow-box">Tickets and notes</div>
+      </div>
+      <div class="sb-arrow" aria-hidden="true">&rarr;</div>
+      <div class="sb-flow-col">
+        <div class="sb-flow-box"><b>The substrate</b><span class="sb-caption">one file per entity, human readable</span></div>
+      </div>
+      <div class="sb-arrow" aria-hidden="true">&rarr;</div>
+      <div class="sb-flow-col">
+        <div class="sb-flow-box"><b>Synthesis surface</b></div>
+        <div class="sb-flow-box"><b>Document builder</b></div>
+      </div>
+    </div>
+    <span class="sb-caption" data-reveal>
+      Name what is mocked and what is real. A technical panel checks this first.
+    </span>
+  </div>
+</section>
+
+<!-- 6 · CLOSE ------------------------------------------------------------ -->
+<section class="sb-slide sb-c-deep" data-title="Close">
+  <div class="sb-inner">
+    <div class="sb-kicker" data-reveal>Working draft</div>
+    <h2 data-reveal>A hypothesis, not a recommendation.</h2>
+    <div class="sb-grid sb-g2">
+      <div class="sb-panel" data-reveal>
+        <h3>Caveats, said out loud</h3>
+        <ul class="sb-list">
+          <li>Which numbers are illustrative, and which are sourced.</li>
+          <li>What gets validated before anything locks.</li>
+          <li>Which decisions stay open, and until when.</li>
+        </ul>
+      </div>
+      <div class="sb-panel" data-reveal>
+        <h3>The format</h3>
+        <p>
+          Scroll like a page. Present like a deck: <span class="sb-kbd">&darr;</span>
+          <span class="sb-kbd">&uarr;</span> <span class="sb-kbd">space</span> step through,
+          including the walk. <span class="sb-kbd">f</span> for a true 16:9 viewport.
+          One offline file.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- Edits made in the browser. "Save file" writes them here, and
+     deck.config.json "edits" can pre-fill it at build time. -->
+<script type="application/json" id="sb-edits"></script>
+
+<!-- noscript stays above the scripts. tools.js copies the page as it starts,
+     and anything after the running script is not in that copy. -->
+<noscript>
+  <style>
+    .sb-progress,.sb-dots,.sb-hud,.sb-hint{display:none}
+    [data-reveal]{opacity:1 !important; transform:none !important}
+  </style>
+</noscript>
+
+<!-- React mode: the compiled deck, React, and GSAP, all inlined. -->
+<script>
+
+</script>
+
+<!-- HTML mode: the zero-dependency runtime. Empty in React mode. -->
+<script>
+/* ============================================================================
+   tools.js — the three buttons on every slide: edit, full screen, notes.
+
+   One implementation, shared by both modes. HTML mode inlines it ahead of
+   storyboard.js. React mode imports it for its side effect and mounts it from
+   <Storyboard>. It works on the DOM contract only, so neither runtime needs to
+   know how the other one renders.
+
+     SBTools.mount({ refresh, step, tools })   returns { sync, toggleEdit, ... }
+
+   EDIT        Makes the text on one slide editable in place. Nothing is sent
+               anywhere: edits are kept in this browser, and "Save file" writes
+               a new self-contained HTML file with the edits inside it.
+   FULL SCREEN Presents the deck from the slide whose button was pressed.
+   NOTES       Speaker notes in a panel, or in a separate window for a second
+               screen. Notes come from <aside class="sb-notes"> in the slide.
+
+   Edits are stored as { was, html } per text block, keyed by slide title and
+   position. `was` is the authored text. If a rebuild changes that text the
+   edit is skipped rather than pasted over the new wording.
+
+   This file is inlined into the page. Never write a literal HTML comment
+   opener or script tag in it, not even in a string.
+   ========================================================================== */
+
+(function () {
+  "use strict";
+  if (typeof window === "undefined" || window.SBTools) return;
+
+  var doc = document;
+
+  /* The page as authored, taken before either runtime touches it. This is what
+     "Save file" writes back out. Serialising the live page instead would bake
+     in animation state and, in React mode, render the deck twice. */
+  var pristine = doc.documentElement.cloneNode(true);
+
+  /* Icon paths from Lucide 1.x (ISC licence): pencil, maximize, notebook-text. */
+  var ICONS = {
+    edit: ["M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z", "m15 5 4 4"],
+    fullscreen: ["M8 3H5a2 2 0 0 0-2 2v3", "M21 8V5a2 2 0 0 0-2-2h-3", "M3 16v3a2 2 0 0 0 2 2h3", "M16 21h3a2 2 0 0 0 2-2v-3"],
+    notes: ["M2 6h4", "M2 10h4", "M2 14h4", "M2 18h4", "M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z", "M9.5 8h5", "M9.5 12H16", "M9.5 16H14"]
+  };
+  var LABELS = { edit: "Edit this slide (E)", fullscreen: "Full screen (F)", notes: "Speaker notes (N)" };
+  var ORDER = ["edit", "fullscreen", "notes"];
+
+  function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+  function make(tag, cls, text) {
+    var n = doc.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+  function button(cls, text, fn) {
+    var b = make("button", cls, text);
+    b.type = "button";
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function icon(name) {
+    var ns = "http://www.w3.org/2000/svg";
+    var s = doc.createElementNS(ns, "svg");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("aria-hidden", "true");
+    ICONS[name].forEach(function (d) {
+      var p = doc.createElementNS(ns, "path");
+      p.setAttribute("d", d);
+      s.appendChild(p);
+    });
+    return s;
+  }
+  function squash(t) { return (t || "").replace(/\s+/g, " ").trim(); }
+
+  /* Saved markup is put back with innerHTML, so drop anything that can run.
+     Parsing in an inert document means nothing loads while it is checked. */
+  function clean(html) {
+    var body = new DOMParser().parseFromString(html, "text/html").body;
+    each(body.querySelectorAll("script,style,iframe,object,embed,link,meta,base,form"), function (n) { n.remove(); });
+    each(body.querySelectorAll("*"), function (n) {
+      each(Array.prototype.slice.call(n.attributes), function (a) {
+        var v = a.value.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+        if (/^on/i.test(a.name) || a.name === "srcdoc" || /^(javascript|vbscript|data:text)/.test(v)) n.removeAttribute(a.name);
+      });
+    });
+    return body.innerHTML;
+  }
+
+  var api = null;
+
+  function mount(adapter) {
+    if (api) { api.adapter = adapter; api.sync(); return api; }
+
+    var slides = [];
+    var known = new WeakMap();      /* slide -> { key, blocks, notes } */
+    var data = { v: 1, savedAt: 0, text: {}, notes: {} };
+    var editing = null;
+    var storageOk = true;
+    var dirty = false;              /* changed since the last Save file */
+    var storeKey = "sb-edits:" + location.pathname;
+
+    /* -------------------------------------------------------------- store */
+
+    function parse(raw) {
+      try {
+        var d = JSON.parse(raw);
+        return d && typeof d === "object" && (d.text || d.notes)
+          ? { v: 1, savedAt: d.savedAt || 0, text: d.text || {}, notes: d.notes || {} } : null;
+      } catch (e) { return null; }
+    }
+    function load() {
+      var tag = doc.getElementById("sb-edits");
+      var inFile = tag && parse(tag.textContent);
+      var draft = null;
+      try { draft = parse(localStorage.getItem(storeKey)); } catch (e) { storageOk = false; }
+      if (inFile) data = inFile;
+      if (draft && draft.savedAt > data.savedAt) { data = draft; dirty = true; }
+    }
+    function store() {
+      data.savedAt = Date.now();
+      dirty = true;
+      try { localStorage.setItem(storeKey, JSON.stringify(data)); storageOk = true; }
+      catch (e) { storageOk = false; }
+      status();
+    }
+
+    /* ------------------------------------------------- finding the text
+       A text block is the outermost element that directly holds words. That
+       one rule covers headings, bullets, table cells, chips, and any custom
+       markup, with no list of class names to keep up to date.
+       data-sb-edit="off" opts an element out; data-sb-edit opts one in. */
+
+    function isStat(el) { return el.hasAttribute("data-sb-final") || el.hasAttribute("data-count"); }
+
+    function collect(el, out) {
+      if (/^(svg|script|style|canvas|video|iframe|input|textarea|select|button)$/i.test(el.tagName)) return;
+      if (el.getAttribute("aria-hidden") === "true" || el.getAttribute("data-sb-edit") === "off") return;
+      if (el.classList.contains("sb-notes") || el.classList.contains("sb-tools")) return;
+      var direct = el.hasAttribute("data-sb-edit") || isStat(el);
+      each(el.childNodes, function (n) { if (n.nodeType === 3 && n.nodeValue.trim()) direct = true; });
+      if (direct) { out.push(el); return; }
+      each(el.children, function (c) { collect(c, out); });
+    }
+
+    function originalHtml(el) {
+      if (!isStat(el)) return el.innerHTML;
+      /* A counter shows a moving number. Its authored value is the final one. */
+      var t = make("span");
+      t.textContent = el.getAttribute("data-sb-final") || el.textContent;
+      return t.innerHTML;
+    }
+    function textOf(html) {
+      return squash(new DOMParser().parseFromString(html, "text/html").body.textContent);
+    }
+
+    function noteText(aside) {
+      var ps = aside.querySelectorAll("p,li");
+      var parts = ps.length
+        ? Array.prototype.map.call(ps, function (p) { return p.textContent; })
+        : aside.textContent.split(/\n\s*\n/);
+      return parts.map(squash).filter(Boolean).join("\n\n");
+    }
+
+    function setBlock(b, html) {
+      if (isStat(b.el)) b.el.setAttribute("data-sb-edited", "");  /* stops the counter */
+      b.el.innerHTML = clean(html);
+    }
+
+    function register(slide, key) {
+      var blocks = [];
+      each(slide.querySelectorAll(".sb-inner"), function (inner) {
+        var found = [];
+        collect(inner, found);
+        found.forEach(function (el) {
+          var html = originalHtml(el);
+          blocks.push({ el: el, key: key + "#" + blocks.length, html: html, was: textOf(html) });
+        });
+      });
+
+      /* A walk may carry one note per panel. A panel without its own note
+         falls back to the section's. */
+      var panels = slide.querySelectorAll(".sb-walk-panel");
+      var own = null;
+      each(slide.children, function (c) { if (c.classList.contains("sb-notes")) own = c; });
+      var base = own ? noteText(own) : "";
+      var notes = panels.length
+        ? Array.prototype.map.call(panels, function (p, i) {
+            var a = p.querySelector(".sb-notes");
+            return { key: key + "/" + (i + 1), was: a ? noteText(a) : base };
+          })
+        : [{ key: key, was: base }];
+
+      var rec = { key: key, blocks: blocks, notes: notes };
+      known.set(slide, rec);
+
+      blocks.forEach(function (b) {
+        var e = data.text[b.key];
+        if (e && e.was === b.was) { setBlock(b, e.html); return; }
+        /* Blocks shift when a slide gains or loses one. Follow the words, but
+           only when exactly one unclaimed block still has them. */
+        if (!e || !blocks.some(function (o) { return o.was === e.was; })) return;
+        var same = blocks.filter(function (o) { return o.was === e.was && !data.text[o.key]; });
+        if (same.length !== 1) return;
+        data.text[same[0].key] = e;
+        delete data.text[b.key];
+        setBlock(same[0], e.html);
+      });
+      addTools(slide, rec);
+    }
+
+    function sync() {
+      slides = Array.prototype.slice.call(doc.querySelectorAll(".sb-slide"));
+      var seen = {};
+      slides.forEach(function (s, i) {
+        var t = s.getAttribute("data-title") || "Slide " + (i + 1);
+        seen[t] = (seen[t] || 0) + 1;
+        if (!known.has(s)) register(s, seen[t] > 1 ? t + " (" + seen[t] + ")" : t);
+      });
+      if (!editing) slides.forEach(markNotes);
+    }
+
+    /* ------------------------------------------------------------ buttons */
+
+    function wanted() {
+      var t = api && api.adapter.tools;
+      if (t === undefined || t === true || t === null) t = doc.body.getAttribute("data-sb-tools");
+      if (t === false || t === "off") return [];
+      if (typeof t === "string" && t) t = t.split(/[\s,]+/);
+      return Array.isArray(t) ? ORDER.filter(function (n) { return t.indexOf(n) >= 0; }) : ORDER;
+    }
+
+    function addTools(slide, rec) {
+      var names = wanted();
+      if (!names.length) return;
+      var bar = make("div", "sb-tools");
+      bar.setAttribute("role", "group");
+      bar.setAttribute("aria-label", "Slide tools: " + rec.key);
+      names.forEach(function (name) {
+        var b = button("sb-tool", "", function () {
+          if (name === "edit") toggleEdit(slide);
+          else if (name === "notes") toggleNotes(slide);
+          else toggleFullscreen(slide);
+        });
+        b.setAttribute("data-sb-tool", name);
+        b.setAttribute("aria-label", LABELS[name]);
+        b.title = LABELS[name];
+        if (name !== "fullscreen") b.setAttribute("aria-pressed", "false");
+        b.appendChild(icon(name));
+        bar.appendChild(b);
+      });
+      /* Inside the pinned viewport on a walk, so the buttons stay on screen. */
+      (slide.querySelector(".sb-walk-vp") || slide).appendChild(bar);
+    }
+
+    function press(slide, name, on) {
+      var b = slide && slide.querySelector('[data-sb-tool="' + name + '"]');
+      if (b) b.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function markNotes(slide) {
+      var b = slide.querySelector('[data-sb-tool="notes"]');
+      var rec = known.get(slide);
+      if (b && rec) b.classList.toggle("sb-has-notes", rec.notes.some(function (n) { return !!readNote(n); }));
+    }
+
+    /* ----------------------------------------------------------- position */
+
+    function topOf(s) { return s.getBoundingClientRect().top + window.scrollY; }
+    function pinned(s) {
+      var vp = s.querySelector(".sb-walk-vp");
+      return !!vp && getComputedStyle(vp).position === "sticky";
+    }
+    function where() {
+      var mid = window.innerHeight / 2, best = 0, bd = Infinity;
+      slides.forEach(function (s, i) {
+        var r = s.getBoundingClientRect();
+        var d = r.top <= mid && r.bottom >= mid ? 0 : Math.min(Math.abs(r.top - mid), Math.abs(r.bottom - mid));
+        if (d < bd) { bd = d; best = i; }
+      });
+      var s = slides[best], frac = 0, sub = 0;
+      if (s) {
+        var panels = s.querySelectorAll(".sb-walk-panel");
+        if (panels.length > 1 && pinned(s)) {
+          var travel = Math.max(1, s.offsetHeight - window.innerHeight);
+          frac = Math.max(0, Math.min(1, -s.getBoundingClientRect().top / travel));
+          sub = Math.round(frac * (panels.length - 1));
+        } else if (panels.length > 1) {
+          each(panels, function (p, i) { if (p.getBoundingClientRect().top <= mid) sub = i; });
+        }
+      }
+      return { slide: s, index: best, frac: frac, sub: sub };
+    }
+    function jump(slide, frac) {
+      if (!slide) return;
+      var travel = pinned(slide) ? Math.max(0, slide.offsetHeight - window.innerHeight) : 0;
+      window.scrollTo(0, Math.round(topOf(slide) + travel * (frac || 0)));
+    }
+
+    /* -------------------------------------------------------- full screen
+       Entering or leaving changes the height of every slide, so the same
+       scroll offset lands somewhere else. Remember the slide, not the pixel. */
+
+    var anchor = null, anchorTimer = null, size = "";
+    function viewport() { return window.innerWidth + "x" + window.innerHeight; }
+    function remember() {
+      clearTimeout(anchorTimer);
+      anchorTimer = setTimeout(function () {
+        if (viewport() === size) anchor = where();
+      }, 120);
+    }
+    function toggleFullscreen(slide) {
+      if (doc.fullscreenElement) { doc.exitFullscreen(); return; }
+      var root = doc.documentElement;
+      if (!root.requestFullscreen || doc.fullscreenEnabled === false) {
+        toast("Full screen is blocked here. Open the file in its own browser tab.");
+        return;
+      }
+      var at = where();
+      clearTimeout(anchorTimer);
+      anchor = slide && at.slide !== slide ? { slide: slide, frac: 0 } : at;
+      Promise.resolve(root.requestFullscreen()).catch(function () {
+        toast("The browser refused full screen. Open the file in its own tab and try again.");
+      });
+    }
+    doc.addEventListener("fullscreenchange", function () {
+      clearTimeout(anchorTimer);
+      var at = anchor;
+      doc.body.classList.remove("sb-idle");
+      setTimeout(function () {
+        api.adapter.refresh();
+        if (at) jump(at.slide, at.frac);
+        size = viewport();
+        wake();
+      }, 200);
+    });
+
+    /* Fade the buttons while presenting, once the pointer has been still. */
+    var idleTimer = null;
+    function wake() {
+      doc.body.classList.remove("sb-idle");
+      clearTimeout(idleTimer);
+      if (doc.fullscreenElement) idleTimer = setTimeout(function () {
+        if (!editing && !sheet.classList.contains("sb-open")) doc.body.classList.add("sb-idle");
+      }, 2500);
+    }
+    window.addEventListener("pointermove", wake, { passive: true });
+
+    /* --------------------------------------------------------------- edit */
+
+    var editBar = make("div", "sb-editbar");
+    editBar.setAttribute("role", "toolbar");
+    editBar.setAttribute("aria-label", "Editing");
+    editBar.hidden = true;
+    var editStatus = make("span", "sb-editstatus");
+    editStatus.setAttribute("aria-live", "polite");
+    var undoBtn = button("sb-uibtn", "Reset slide", resetSlide);
+    var saveBtn = button("sb-uibtn", "Save file", saveFile);
+    var doneBtn = button("sb-uibtn sb-uibtn-main", "Done", function () { stopEdit(); });
+    [editStatus, undoBtn, saveBtn, doneBtn].forEach(function (n) { editBar.appendChild(n); });
+    doc.body.appendChild(editBar);
+
+    function status() {
+      var n = editing ? known.get(editing).blocks.filter(function (b) { return data.text[b.key]; }).length : 0;
+      undoBtn.disabled = !n;
+      editStatus.textContent = !storageOk
+        ? "This browser is not keeping edits. Use Save file."
+        : n ? "Kept in this browser. Save file to share." : "Click any text to change it.";
+    }
+
+    var commitTimer = null, pending = [];
+    function commit() {
+      clearTimeout(commitTimer);
+      if (!pending.length) return;
+      pending.forEach(function (b) {
+        var html = clean(b.el.innerHTML);
+        if (html === clean(b.html)) delete data.text[b.key];
+        else data.text[b.key] = { was: b.was, html: html };
+      });
+      pending = [];
+      store();
+      api.adapter.refresh();   /* the slide may be taller now: refit, remeasure */
+    }
+    function blockFor(node) {
+      if (!editing || !node) return null;
+      return known.get(editing).blocks.filter(function (b) { return b.el.contains(node); })[0] || null;
+    }
+
+    function startEdit(slide) {
+      if (editing) stopEdit();
+      /* Square the slide up, so the bar is not covering text you came to edit. */
+      if (where().slide !== slide || (!pinned(slide) && Math.abs(topOf(slide) - window.scrollY) > 4 &&
+          slide.offsetHeight <= window.innerHeight + 4)) jump(slide, 0);
+      editing = slide;
+      slide.classList.add("sb-editing");
+      known.get(slide).blocks.forEach(function (b) {
+        if (isStat(b.el) && !b.el.hasAttribute("data-sb-edited")) setBlock(b, b.html);
+        b.el.setAttribute("contenteditable", "true");
+        b.el.setAttribute("spellcheck", "true");
+      });
+      press(slide, "edit", true);
+      editBar.hidden = false;
+      doc.body.classList.add("sb-is-editing");
+      status();
+    }
+    function stopEdit() {
+      if (!editing) return;
+      commit();
+      var slide = editing;
+      known.get(slide).blocks.forEach(function (b) {
+        b.el.removeAttribute("contenteditable");
+        b.el.removeAttribute("spellcheck");
+      });
+      if (slide.contains(doc.activeElement)) doc.activeElement.blur();
+      slide.classList.remove("sb-editing");
+      press(slide, "edit", false);
+      editing = null;
+      editBar.hidden = true;
+      doc.body.classList.remove("sb-is-editing");
+    }
+    function toggleEdit(slide) {
+      slide = slide || where().slide;
+      if (!slide) return;
+      if (editing === slide) stopEdit(); else startEdit(slide);
+    }
+
+    function resetSlide() {
+      if (!editing) return;
+      commit();
+      var rec = known.get(editing), kept = {};
+      rec.blocks.forEach(function (b) {
+        if (!data.text[b.key]) return;
+        kept[b.key] = data.text[b.key];
+        delete data.text[b.key];
+        setBlock(b, b.html);
+      });
+      store();
+      api.adapter.refresh();
+      toast("Slide text put back to the original.", "Undo", function () {
+        rec.blocks.forEach(function (b) {
+          if (!kept[b.key]) return;
+          data.text[b.key] = kept[b.key];
+          setBlock(b, kept[b.key].html);
+        });
+        store();
+        api.adapter.refresh();
+      });
+    }
+
+    doc.addEventListener("input", function (e) {
+      var b = blockFor(e.target);
+      if (!b) return;
+      if (pending.indexOf(b) < 0) pending.push(b);
+      clearTimeout(commitTimer);
+      commitTimer = setTimeout(commit, 350);
+    });
+
+    /* Paste and drop as plain text, or a paste from Word brings its fonts. */
+    function insertPlain(text) {
+      text.replace(/\r/g, "").split("\n").forEach(function (line, i) {
+        if (i) doc.execCommand("insertLineBreak");
+        if (line) doc.execCommand("insertText", false, line);
+      });
+    }
+    doc.addEventListener("paste", function (e) {
+      if (!blockFor(e.target)) return;
+      e.preventDefault();
+      insertPlain(e.clipboardData.getData("text/plain"));
+    });
+    doc.addEventListener("drop", function (e) { if (blockFor(e.target)) e.preventDefault(); });
+    /* A link inside editable text should place the caret, not leave the page. */
+    doc.addEventListener("click", function (e) {
+      if (blockFor(e.target) && e.target.closest("a")) e.preventDefault();
+    });
+
+    /* Tabbing to a walk panel that is off screen makes the browser scroll the
+       clipped viewport sideways, which breaks the pin. Undo that and move the
+       page to the panel instead. */
+    doc.addEventListener("focusin", function (e) {
+      var panel = e.target.closest && e.target.closest(".sb-walk-panel");
+      if (!panel) return;
+      var slide = panel.closest(".sb-slide");
+      if (!slide || !pinned(slide)) return;
+      var panels = Array.prototype.slice.call(slide.querySelectorAll(".sb-walk-panel"));
+      slide.querySelector(".sb-walk-vp").scrollLeft = 0;
+      var at = where(), i = panels.indexOf(panel);
+      if (at.slide !== slide || at.sub !== i) jump(slide, panels.length > 1 ? i / (panels.length - 1) : 0);
+    });
+
+    /* ---------------------------------------------------------- save file */
+
+    function fileHtml() {
+      var copy = pristine.cloneNode(true);
+      var tag = copy.querySelector("#sb-edits");
+      if (!tag) {
+        tag = make("script");
+        tag.type = "application/json";
+        tag.id = "sb-edits";
+        copy.querySelector("body").insertBefore(tag, copy.querySelector("body").firstChild);
+      }
+      /* Escaped so that no text can close the tag it is stored in. */
+      tag.textContent = JSON.stringify(data).replace(/</g, "\\u003c");
+      return "<!doctype html>\n" + copy.outerHTML;
+    }
+
+    function download(blob, name) {
+      var a = make("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      doc.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+      dirty = false;
+      toast("Sent " + name + " to your downloads.");
+    }
+
+    function saveFile() {
+      commit();
+      data.savedAt = Date.now();
+      var name = decodeURIComponent(location.pathname.split("/").pop() || "");
+      if (!/\.html?$/i.test(name)) name = "storyboard.html";
+      var blob = new Blob([fileHtml()], { type: "text/html" });
+      if (!window.showSaveFilePicker) { download(blob, name); return; }
+      window.showSaveFilePicker({
+        suggestedName: name,
+        types: [{ description: "Web storyboard", accept: { "text/html": [".html"] } }]
+      }).then(function (h) {
+        return h.createWritable().then(function (w) {
+          return w.write(blob).then(function () { return w.close(); });
+        }).then(function () { dirty = false; toast("Saved " + h.name + " with your edits in it."); });
+      }).catch(function (e) {
+        if (e && e.name === "AbortError") return;   /* they closed the dialog */
+        download(blob, name);                       /* embedded pages refuse the picker */
+      });
+    }
+
+    window.addEventListener("beforeunload", function (e) {
+      commit();
+      if (dirty && !storageOk) e.preventDefault();
+    });
+
+    /* -------------------------------------------------------------- notes */
+
+    function readNote(n) {
+      var e = data.notes[n.key];
+      return e && e.was === n.was ? e.text : n.was;
+    }
+    function currentNote() {
+      var at = where();
+      if (!at.slide) return null;
+      var rec = known.get(at.slide);
+      if (!rec) return null;
+      var next = slides[at.index + 1];
+      return {
+        slide: at.slide, note: rec.notes[Math.min(at.sub, rec.notes.length - 1)],
+        head: (at.index + 1) + " / " + slides.length + "  " + rec.key +
+          (rec.notes.length > 1 ? " (" + (at.sub + 1) + " of " + rec.notes.length + ")" : ""),
+        next: next ? next.getAttribute("data-title") || "" : ""
+      };
+    }
+
+    var sheet = make("section", "sb-sheet");
+    sheet.setAttribute("aria-label", "Speaker notes");
+    sheet.hidden = true;
+    var sheetTop = make("div", "sb-sheet-top");
+    var sheetHead = make("span", "sb-sheet-head");
+    var area = make("textarea", "sb-sheet-text");
+    area.id = "sb-notes-text";
+    area.setAttribute("aria-label", "Notes for this slide");
+    area.placeholder = "No notes for this slide yet. Type them here.";
+    sheetTop.appendChild(sheetHead);
+    sheetTop.appendChild(button("sb-uibtn", "Separate window", popOut));
+    sheetTop.appendChild(button("sb-uibtn", "Save file", saveFile));
+    sheetTop.appendChild(button("sb-uibtn", "Close", closeNotes));
+    sheet.appendChild(sheetTop);
+    sheet.appendChild(area);
+    doc.body.appendChild(sheet);
+
+    var shown = null, pop = null;
+
+    function drawNotes() {
+      var open = sheet.classList.contains("sb-open");
+      var popped = pop && !pop.closed;
+      if (!open && !popped) return;
+      var c = currentNote();
+      if (!c) return;
+      if (open) {
+        slides.forEach(function (s) { press(s, "notes", s === c.slide); });
+        sheetHead.textContent = c.head;
+        if (shown !== c.note) { shown = c.note; area.value = readNote(c.note); area.scrollTop = 0; }
+      }
+      if (popped) {
+        var d = pop.document;
+        d.getElementById("h").textContent = c.head;
+        d.getElementById("t").textContent = readNote(c.note) || "No notes for this slide.";
+        d.getElementById("x").textContent = c.next ? "Next: " + c.next : "Last slide";
+      }
+    }
+    area.addEventListener("input", function () {
+      if (!shown) return;
+      if (area.value === shown.was) delete data.notes[shown.key];
+      else data.notes[shown.key] = { was: shown.was, text: area.value };
+      store();
+      slides.forEach(markNotes);
+    });
+
+    function toggleNotes(slide) {
+      var at = where();
+      if (sheet.classList.contains("sb-open") && (!slide || at.slide === slide)) { closeNotes(); return; }
+      if (slide && at.slide !== slide) jump(slide, 0);
+      sheet.hidden = false;
+      sheet.classList.add("sb-open");
+      doc.body.classList.add("sb-notes-open");
+      shown = null;
+      drawNotes();
+    }
+    function closeNotes() {
+      sheet.classList.remove("sb-open");
+      sheet.hidden = true;
+      doc.body.classList.remove("sb-notes-open");
+      slides.forEach(function (s) { press(s, "notes", false); });
+    }
+
+    /* The presenter's own view. Drag it to the laptop screen and put the deck
+       on the projector: the two stay in step. */
+    function popOut() {
+      pop = window.open("", "sb-notes", "popup,width=620,height=640");
+      if (!pop) { toast("The browser blocked the notes window. Allow pop-ups for this page."); return; }
+      var d = pop.document;
+      d.title = "Speaker notes";
+      d.head.textContent = "";
+      d.body.textContent = "";
+      var css = d.createElement("style");
+      css.textContent =
+        "body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#101014;color:#fff;font:22px/1.5 system-ui,sans-serif}" +
+        "#h,#x{padding:16px 24px;font-size:15px;color:#c3c5cf}#t{flex:1;padding:4px 24px;white-space:pre-wrap;overflow-wrap:anywhere}" +
+        "#n{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;padding-right:24px;background:#1b1b21}#x{flex:1}" +
+        "button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:1px solid #55565f;border-radius:10px;background:none;color:inherit;cursor:pointer}";
+      d.head.appendChild(css);
+      function el(id, tag, parent) { var n = d.createElement(tag); n.id = id; parent.appendChild(n); return n; }
+      el("h", "div", d.body);
+      el("t", "div", d.body);
+      var nav = el("n", "div", d.body);
+      el("x", "div", nav);
+      [["Back", -1], ["Next", 1]].forEach(function (p) {
+        var b = d.createElement("button");
+        b.type = "button";
+        b.textContent = p[0];
+        b.onclick = function () { api.adapter.step(p[1]); };
+        nav.appendChild(b);
+      });
+      d.onkeydown = function (e) {
+        var fwd = ["ArrowDown", "ArrowRight", "PageDown"].indexOf(e.key) >= 0;
+        var back = ["ArrowUp", "ArrowLeft", "PageUp"].indexOf(e.key) >= 0;
+        if (!fwd && !back) return;
+        e.preventDefault();
+        api.adapter.step(fwd ? 1 : -1);
+      };
+      closeNotes();
+      drawNotes();
+    }
+    window.addEventListener("pagehide", function () { if (pop && !pop.closed) pop.close(); });
+
+    /* -------------------------------------------------------------- toast */
+
+    var toastEl = make("div", "sb-toast"), toastTimer = null;
+    toastEl.setAttribute("role", "status");
+    toastEl.hidden = true;
+    doc.body.appendChild(toastEl);
+    function toast(msg, action, fn) {
+      toastEl.textContent = msg;
+      if (action) toastEl.appendChild(button("sb-uibtn", action, function () { toastEl.hidden = true; fn(); }));
+      toastEl.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toastEl.hidden = true; }, action ? 8000 : 5000);
+    }
+
+    /* ----------------------------------------------------- keys and scroll */
+
+    doc.addEventListener("keydown", function (e) {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "s" && editing) {
+        e.preventDefault();
+        saveFile();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape") {
+        if (editing) stopEdit();
+        else if (sheet.classList.contains("sb-open")) closeNotes();
+        return;
+      }
+      var t = e.target;
+      if (t.isContentEditable) {
+        /* One line break, not a new div with its own margins. */
+        if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); doc.execCommand("insertLineBreak"); }
+        return;
+      }
+      if (/^(input|textarea|select)$/i.test(t.tagName || "")) return;
+      var on = wanted(), k = e.key.toLowerCase();
+      if (k === "e" && on.indexOf("edit") >= 0) { e.preventDefault(); toggleEdit(); }
+      else if (k === "n" && on.indexOf("notes") >= 0) { e.preventDefault(); toggleNotes(); }
+    });
+
+    var queued = false;
+    window.addEventListener("scroll", function () {
+      remember();
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function () { queued = false; drawNotes(); });
+    }, { passive: true });
+    window.addEventListener("resize", function () {
+      setTimeout(function () { if (!doc.fullscreenElement) { size = viewport(); remember(); } }, 400);
+    });
+
+    api = {
+      adapter: adapter, sync: sync, toggleEdit: toggleEdit, toggleNotes: toggleNotes,
+      toggleFullscreen: toggleFullscreen, saveFile: saveFile,
+      edits: function () { return JSON.parse(JSON.stringify(data)); }
+    };
+    load();
+    size = viewport();
+    sync();
+    anchor = where();
+    return api;
+  }
+
+  window.SBTools = { mount: mount };
+})();
+
+/* ============================================================================
+   storyboard.js — the scroll-deck runtime. Zero dependencies, ES5 syntax,
+   safe to inline into a single offline HTML file.
+
+   What it does:
+     1. Deck chrome: progress bar, dot rail, HUD counter, first-run hint.
+     2. Deck semantics: arrows, space, PageUp/PageDown, Home, End, f.
+        Steps include sub-steps inside a pinned horizontal walk.
+     3. Reveal on enter, via IntersectionObserver. No scroll listener cost.
+     4. Counters that tick up once, on enter.
+     5. Parallax on [data-parallax], transform only.
+     6. Pinned horizontal walk driven by position:sticky plus one transform.
+     7. Fit to viewport: any slide whose content is taller than the safe area
+        is scaled down, the way PowerPoint shrinks overflowing text.
+
+   Boot: if no slides exist yet, the runtime waits. A JSX deck commits after
+   this script runs, so a one-shot init would find an empty document and give
+   up silently. It retries on DOM mutation and on an explicit refresh call.
+
+   DOM contract (see reference/authoring.md):
+     section.sb-slide[data-title]      one slide
+     .sb-inner                         the content box that gets fit-scaled
+     section.sb-slide.sb-walk          pinned horizontal sequence
+       .sb-walk-vp > .sb-walk-track > .sb-walk-panel*
+     [data-reveal]                     fades and rises on enter
+     [data-count][data-prefix][data-suffix]   number that ticks up
+     [data-parallax="0.2"]             drifts against the scroll
+     aside.sb-notes                    speaker notes, read by tools.js
+
+   Opt-outs, all on <body>:
+     data-sb-fit="off"      disable fit-to-viewport scaling
+     data-sb-chrome="off"   no progress bar, dots, HUD, or hint
+     data-sb-tools="off"    no edit, full screen, or notes buttons
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  var doc = document;
+  var root = doc.documentElement;
+  root.classList.add("sb-js");
+
+  function start() {
+    var body = doc.body;
+    var slides = [].slice.call(doc.querySelectorAll(".sb-slide"));
+    if (!slides.length) return false;
+
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var wantChrome = body.getAttribute("data-sb-chrome") !== "off";
+    var wantFit = body.getAttribute("data-sb-fit") !== "off";
+
+    var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+    var vh = function () { return window.innerHeight; };
+    var pad2 = function (n) { return (n < 10 ? "0" : "") + n; };
+
+    /* ---------------------------------------------------------------- walk */
+
+    var walks = slides.filter(function (s) { return s.classList.contains("sb-walk"); }).map(function (el) {
+      var vp = el.querySelector(".sb-walk-vp");
+      var track = el.querySelector(".sb-walk-track");
+      var panels = [].slice.call(el.querySelectorAll(".sb-walk-panel"));
+      el.style.setProperty("--sb-steps", panels.length);
+      return { el: el, vp: vp, track: track, n: panels.length };
+    });
+
+    function walkSpan(w) { return Math.max(0, w.el.offsetHeight - vh()); }
+    function isPinned(w) { return w.vp && getComputedStyle(w.vp).position === "sticky"; }
+
+    function drawWalk(w) {
+      if (!w.track || !w.vp) return;
+      if (!isPinned(w)) { w.track.style.transform = ""; return; }   /* mobile stack */
+      var span = walkSpan(w);
+      var p = span > 0 ? clamp(-w.el.getBoundingClientRect().top / span, 0, 1) : 0;
+      var dist = Math.max(0, w.track.scrollWidth - w.vp.clientWidth);
+      w.track.style.transform = "translate3d(" + (-p * dist).toFixed(2) + "px,0,0)";
+    }
+
+    /* --------------------------------------------------------- step model */
+
+    var steps = [];   /* every scroll target, in document order */
+
+    function buildSteps() {
+      steps = [];
+      slides.forEach(function (s, i) {
+        var top = Math.round(s.getBoundingClientRect().top + window.scrollY);
+        var w = null;
+        for (var k = 0; k < walks.length; k++) if (walks[k].el === s) w = walks[k];
+        if (w && w.n > 1 && isPinned(w)) {
+          var span = walkSpan(w);
+          for (var j = 0; j < w.n; j++) steps.push({ y: Math.round(top + (span * j) / (w.n - 1)), slide: i, sub: j });
+        } else {
+          steps.push({ y: i === 0 ? 0 : top, slide: i, sub: 0 });
+        }
+      });
+      steps.sort(function (a, b) { return a.y - b.y; });
+    }
+
+    /* ------------------------------------------------------------- glide */
+
+    var gliding = null;
+
+    function glideTo(y) {
+      y = clamp(Math.round(y), 0, doc.documentElement.scrollHeight - vh());
+      if (reduce) { window.scrollTo(0, y); return; }
+      var from = window.scrollY;
+      var delta = y - from;
+      if (Math.abs(delta) < 2) return;
+      /* Duration scales with distance, capped, so a long jump is not a slog. */
+      var ms = clamp(320 + Math.abs(delta) * 0.28, 340, 900);
+      var t0 = performance.now();
+      if (gliding) cancelAnimationFrame(gliding);
+      (function tick(now) {
+        var t = clamp((now - t0) / ms, 0, 1);
+        var e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;  /* easeInOutCubic */
+        window.scrollTo(0, from + delta * e);
+        gliding = t < 1 ? requestAnimationFrame(tick) : null;
+      })(t0);
+    }
+
+    function cancelGlide() { if (gliding) { cancelAnimationFrame(gliding); gliding = null; } }
+    window.addEventListener("wheel", cancelGlide, { passive: true });
+    window.addEventListener("touchstart", cancelGlide, { passive: true });
+
+    function stepBy(dir) {
+      var y = window.scrollY;
+      var cur = 0;
+      for (var i = 0; i < steps.length; i++) if (steps[i].y <= y + 12) cur = i;
+      glideTo(steps[clamp(cur + dir, 0, steps.length - 1)].y);
+      hideHint();
+    }
+
+    function goToSlide(i) {
+      for (var k = 0; k < steps.length; k++) if (steps[k].slide === i) { glideTo(steps[k].y); break; }
+      hideHint();
+    }
+
+    /* ----------------------------------------------------------- keyboard */
+
+    doc.addEventListener("keydown", function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var tag = (e.target.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea" || e.target.isContentEditable) return;
+      var k = e.key;
+      if (k === " " && (tag === "button" || tag === "a")) return;   /* space presses it */
+      if (k === "ArrowDown" || k === "ArrowRight" || k === "PageDown" || (k === " " && !e.shiftKey)) {
+        e.preventDefault(); stepBy(1);
+      } else if (k === "ArrowUp" || k === "ArrowLeft" || k === "PageUp" || (k === " " && e.shiftKey)) {
+        e.preventDefault(); stepBy(-1);
+      } else if (k === "Home") {
+        e.preventDefault(); glideTo(0);
+      } else if (k === "End") {
+        e.preventDefault(); glideTo(doc.documentElement.scrollHeight);
+      } else if (k === "f" || k === "F") {
+        /* Fullscreen is the only way to get a true 16:9 viewport in a browser.
+           Worth telling the presenter about in the hint. */
+        if (doc.fullscreenElement) doc.exitFullscreen();
+        else if (root.requestFullscreen) root.requestFullscreen();
+      }
+    });
+
+    /* ------------------------------------------------------------- chrome */
+
+    var progress = null, dotsWrap = null, dots = [], hudCt = null, hudTt = null, hint = null;
+
+    if (wantChrome) {
+      progress = doc.querySelector(".sb-progress");
+      dotsWrap = doc.querySelector(".sb-dots");
+      hint = doc.querySelector(".sb-hint");
+      var hud = doc.querySelector(".sb-hud");
+      if (hud) { hudCt = hud.querySelector(".sb-ct"); hudTt = hud.querySelector(".sb-tt"); }
+
+      if (dotsWrap) {
+        dotsWrap.innerHTML = "";
+        slides.forEach(function (s, i) {
+          var b = doc.createElement("button");
+          var t = s.getAttribute("data-title") || "Slide " + (i + 1);
+          b.setAttribute("aria-label", "Go to: " + t);
+          b.setAttribute("title", t);
+          b.addEventListener("click", function () { goToSlide(i); });
+          dotsWrap.appendChild(b);
+        });
+        dots = [].slice.call(dotsWrap.children);
+      }
+      if (hint) {
+        hint.addEventListener("click", hideHint);
+        setTimeout(function () { if (hint) hint.style.opacity = 0; }, 7000);
+      }
+    }
+
+    function hideHint() { if (hint) hint.style.opacity = 0; }
+
+    var activeIdx = -1;
+
+    function currentSlide() {
+      var mid = window.scrollY + vh() / 2, best = 0, bd = Infinity;
+      for (var i = 0; i < slides.length; i++) {
+        var r = slides[i].getBoundingClientRect();
+        /* A walk is several screens tall, so its midpoint is far away while its
+           first panel fills the screen. Containing the middle wins outright. */
+        var d = r.top + window.scrollY <= mid && r.bottom + window.scrollY > mid ? 0
+          : Math.abs(r.top + window.scrollY + r.height / 2 - mid);
+        if (d < bd) { bd = d; best = i; }
+      }
+      return best;
+    }
+
+    function setActive(i) {
+      if (i === activeIdx) return;
+      activeIdx = i;
+      for (var k = 0; k < dots.length; k++) dots[k].classList.toggle("sb-on", k === i);
+      if (hudCt) hudCt.textContent = pad2(i + 1) + " / " + pad2(slides.length);
+      if (hudTt) hudTt.textContent = slides[i].getAttribute("data-title") || "";
+      body.setAttribute("data-sb-slide", String(i + 1));
+      /* Expose the live canvas so host CSS can retint fixed chrome if it wants. */
+      var cls = slides[i].className.match(/sb-c-[a-z]+/);
+      body.setAttribute("data-sb-canvas", cls ? cls[0].replace("sb-c-", "") : "base");
+    }
+
+    /* ----------------------------------------------------------- parallax */
+
+    var pxEls = [].slice.call(doc.querySelectorAll("[data-parallax]")).map(function (el) {
+      return { el: el, sp: parseFloat(el.getAttribute("data-parallax")) || 0.2, host: el.closest(".sb-slide") || el };
+    });
+
+    function drawParallax() {
+      if (reduce) return;
+      var H = vh();
+      for (var i = 0; i < pxEls.length; i++) {
+        var p = pxEls[i], r = p.host.getBoundingClientRect();
+        if (r.bottom < -200 || r.top > H + 200) continue;
+        var t = clamp((H - r.top) / (H + r.height), 0, 1);   /* 0 entering, 1 leaving */
+        p.el.style.transform = "translate3d(0," + ((0.5 - t) * p.sp * 220).toFixed(1) + "px,0)";
+      }
+    }
+
+    /* --------------------------------------------------------- scroll loop */
+
+    var queued = false;
+
+    function draw() {
+      queued = false;
+      var h = doc.documentElement.scrollHeight - vh();
+      if (progress) progress.style.transform = "scaleX(" + (h > 0 ? clamp(window.scrollY / h, 0, 1) : 0) + ")";
+      for (var i = 0; i < walks.length; i++) drawWalk(walks[i]);
+      drawParallax();
+      setActive(currentSlide());
+    }
+
+    function onScroll() { if (!queued) { queued = true; requestAnimationFrame(draw); } }
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    /* ------------------------------------------------------------- reveal */
+
+    if ("IntersectionObserver" in window && !reduce) {
+      /* Stagger siblings inside a grid so a 4-up row arrives as a wave. */
+      [].slice.call(doc.querySelectorAll(".sb-grid, .sb-statrow, .sb-flow")).forEach(function (g) {
+        [].slice.call(g.children).forEach(function (c, i) {
+          if (c.hasAttribute("data-reveal")) c.style.transitionDelay = (i * 70) + "ms";
+        });
+      });
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          en.target.classList.add("sb-in");
+          io.unobserve(en.target);
+        });
+      }, { rootMargin: "0px 0px -12% 0px", threshold: 0.12 });
+      [].slice.call(doc.querySelectorAll("[data-reveal]")).forEach(function (el) { io.observe(el); });
+    } else {
+      [].slice.call(doc.querySelectorAll("[data-reveal]")).forEach(function (el) { el.classList.add("sb-in"); });
+    }
+
+    /* ----------------------------------------------------------- counters */
+
+    function fmtCount(el, v) {
+      var dp = parseInt(el.getAttribute("data-decimals") || "0", 10);
+      var n = dp ? v.toFixed(dp) : Math.round(v).toLocaleString("en-US");
+      return (el.getAttribute("data-prefix") || "") + n + (el.getAttribute("data-suffix") || "");
+    }
+
+    [].slice.call(doc.querySelectorAll("[data-count]")).forEach(function (el) {
+      var to = parseFloat(el.getAttribute("data-count")) || 0;
+      if (reduce || !("IntersectionObserver" in window)) { el.textContent = fmtCount(el, to); return; }
+      el.setAttribute("data-sb-final", fmtCount(el, to));   /* what tools.js edits */
+      el.textContent = fmtCount(el, 0);
+      var o = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) return;
+        o.disconnect();
+        var t0 = performance.now(), ms = 1300;
+        (function tick(now) {
+          if (el.hasAttribute("data-sb-edited")) return;     /* rewritten by hand */
+          var t = clamp((now - t0) / ms, 0, 1);
+          el.textContent = fmtCount(el, to * (1 - Math.pow(1 - t, 3)));
+          if (t < 1) requestAnimationFrame(tick);
+        })(t0);
+      }, { threshold: 0.2 });
+      o.observe(el);
+    });
+
+    /* ------------------------------------------------------- fit to viewport
+       The last line of defence against a slide that overflows on a laptop.
+       Measure the content box, compare against the safe area, scale down.
+       Below 0.82 the type is too small to read from the back of a room, so we
+       warn instead of hiding the problem. Fix those slides by cutting content.
+       ------------------------------------------------------------------ */
+
+    var FIT_FLOOR = 0.72;
+    var FIT_WARN = 0.82;
+
+    function fit() {
+      if (!wantFit) return;
+      slides.forEach(function (s) {
+        if (s.classList.contains("sb-walk")) return;   /* scaling would unpin it */
+        var inner = s.querySelector(".sb-inner");
+        if (!inner) return;
+        inner.style.transform = "";
+        inner.removeAttribute("data-sb-scale");
+        var cs = getComputedStyle(s);
+        var avail = vh() - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        var h = inner.getBoundingClientRect().height;
+        if (h <= avail + 1 || avail <= 0) return;
+        var k = Math.max(avail / h, FIT_FLOOR);
+        inner.style.transform = "scale(" + k.toFixed(4) + ")";
+        inner.setAttribute("data-sb-scale", Math.round(k * 100) + "%");
+        if (k < FIT_WARN && window.console) {
+          console.warn('[storyboard] "' + (s.getAttribute("data-title") || "untitled") +
+            '" shrank to ' + Math.round(k * 100) + "% at " + window.innerWidth + "x" + vh() +
+            ". Cut content or split the slide.");
+        }
+      });
+    }
+
+    /* ------------------------------------------------------------- refresh */
+
+    var tools = null;
+
+    function refresh() { if (tools) tools.sync(); fit(); buildSteps(); draw(); }
+
+    var rt = null;
+    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(refresh, 150); });
+    window.addEventListener("orientationchange", function () { setTimeout(refresh, 250); });
+    doc.addEventListener("fullscreenchange", function () { setTimeout(refresh, 120); });
+
+    /* Fonts change metrics, and every step position is measured in pixels.
+       Refreshing after they load is what stops the deck landing half a slide off. */
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { setTimeout(refresh, 30); });
+    window.addEventListener("load", function () { setTimeout(refresh, 30); });
+
+    if (window.SBTools) tools = window.SBTools.mount({ refresh: refresh, step: stepBy });
+    refresh();
+
+    /* Expose a small handle for the JSX layer and for console debugging. */
+    window.Storyboard = {
+      refresh: refresh,
+      goToSlide: goToSlide,
+      step: stepBy,
+      slides: slides,
+      steps: function () { return steps.slice(); }
+    };
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ boot
+     Hand-written decks are in the DOM already and start on the first call.
+     A JSX deck is not: React commits on a later task, so the first call finds
+     nothing. Watch for it and start once, rather than failing silently.
+     -------------------------------------------------------------------- */
+
+  if (!start() && typeof MutationObserver === "function") {
+    var mo = new MutationObserver(function () { if (start()) mo.disconnect(); });
+    mo.observe(doc.documentElement, { childList: true, subtree: true });
+    /* Stop watching eventually. If no deck arrived in 10s, none is coming. */
+    setTimeout(function () { mo.disconnect(); }, 10000);
+    /* app.jsx calls this after its first paint, which is the deterministic path. */
+    window.Storyboard = { refresh: function () { if (start()) mo.disconnect(); } };
+  }
+})();
+
+</script>
+</body>
+</html>

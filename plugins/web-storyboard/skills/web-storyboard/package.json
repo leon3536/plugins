@@ -1,0 +1,36 @@
+{
+  "name": "web-storyboard",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Scroll-native storyboards. One self-contained HTML file that scrolls like a page and presents like a deck.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "smoke": "node scripts/smoke.mjs",
+    "fit": "node scripts/fit-check.mjs",
+    "shots": "node scripts/fit-check.mjs --shots",
+    "verify": "npm run build && npm run smoke && npm run fit && npm run tools",
+    "tools": "node scripts/tools-check.mjs"
+  },
+  "//dependencies": [
+    "Install per mode. Nothing is required to render HTML mode:",
+    "  react mode   npm install esbuild react react-dom gsap @gsap/react lucide-react",
+    "  smoke.mjs    npm install happy-dom",
+    "  fit-check    npm install playwright && npx playwright install chromium",
+    "Deliberately NOT optionalDependencies: npm swallows a failed optional",
+    "install, so a broken esbuild looks identical to a missing one.",
+    "On Windows node must be on PATH before npm install, or esbuild's",
+    "postinstall fails with 'node is not recognized' and leaves a half package."
+  ],
+  "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "esbuild": "^0.28.2",
+    "gsap": "^3.15.1",
+    "happy-dom": "^21.0.4",
+    "lucide-react": "^1.94.0",
+    "playwright": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

@@ -1,0 +1,205 @@
+<!-- =========================================================================
+     slides.html — the deck. One section.sb-slide per pptx slide.
+
+     This file is the worked example and the starting point. Replace the
+     content, keep the structure. Every pattern the runtime supports appears
+     at least once below.
+
+     Rules that keep it fitting on a 16:9 laptop:
+       One idea per slide. One h2. Six panels maximum.
+       Body copy under 24 words per panel.
+       Never nest a .sb-grid more than one level deep.
+     ====================================================================== -->
+
+<!-- 1 · TITLE ------------------------------------------------------------ -->
+<section class="sb-slide sb-c-deep" data-title="Title">
+  <span class="sb-rail" aria-hidden="true"></span>
+  <div class="sb-wm" data-parallax="0.2" aria-hidden="true">01</div>
+  <div class="sb-blob" data-parallax="0.35" aria-hidden="true"
+       style="width:640px;height:640px;background:rgba(147,168,255,.30);left:-130px;top:-110px"></div>
+  <div class="sb-inner">
+    <div class="sb-kicker" data-reveal>Programme name &middot; Readout</div>
+    <h1 data-reveal>The claim, in <span class="sb-grad">seven words</span> or fewer</h1>
+    <p class="sb-lead" data-reveal>
+      One sentence that states the argument. Not an agenda, not a scope note.
+      The reader should be able to disagree with it.
+    </p>
+    <div class="sb-chips" data-reveal>
+      <span class="sb-chip">Working draft</span>
+      <span class="sb-chip">Numbers illustrative</span>
+    </div>
+  </div>
+  <!-- Never shown on the slide. The notes button reads it from here. -->
+  <aside class="sb-notes" hidden>
+    <p>Say the claim, then stop. The slide holds the wording.</p>
+    <p>A second paragraph, for what to do if someone disagrees.</p>
+  </aside>
+</section>
+
+<!-- 2 · PROBLEM, four panels --------------------------------------------- -->
+<section class="sb-slide sb-c-light" data-title="The problem">
+  <div class="sb-inner">
+    <div class="sb-kicker" data-reveal>Straight from the brief</div>
+    <h2 data-reveal>State the problem in one line. No preamble.</h2>
+    <p class="sb-lead" data-reveal>
+      A short qualifier that scopes the problem and names the constraint.
+    </p>
+    <div class="sb-grid sb-g4">
+      <div class="sb-panel" data-reveal>
+        <h3>First workflow</h3>
+        <p>What it costs today, in hours or dollars. One number, sourced.</p>
+      </div>
+      <div class="sb-panel" data-reveal>
+        <h3>Second workflow</h3>
+        <p>The systems it spans and why the handoffs are the expensive part.</p>
+      </div>
+      <div class="sb-panel" data-reveal>
+        <h3>Third workflow</h3>
+        <p>The recurring deliverable, and the share of it that is data pulling.</p>
+      </div>
+      <div class="sb-panel" data-reveal>
+        <h3>Fourth workflow</h3>
+        <p>The ad hoc load that never appears on a roadmap.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · THE NUMBER ------------------------------------------------------- -->
+<section class="sb-slide sb-c-dark" data-title="The prize">
+  <div class="sb-inner">
+    <div class="sb-kicker" data-reveal>Napkin math &middot; illustrative</div>
+    <h2 data-reveal>Reclaim the hours. Raise the frontier.</h2>
+    <span class="sb-stat" data-count="9000" data-suffix=" hrs" data-reveal></span>
+    <span class="sb-caption" data-reveal>
+      a year, across the top three workflows. Only one input comes from the brief.
+      Full working in the appendix.
+    </span>
+    <div class="sb-statrow">
+      <div data-reveal>
+        <span class="sb-mid">2 to 3 headcount</span>
+        <span class="sb-caption">of capacity, after an honest discount</span>
+      </div>
+      <div data-reveal>
+        <span class="sb-mid">Quarterly to continuous</span>
+        <span class="sb-caption">so risk surfaces months earlier</span>
+      </div>
+      <div data-reveal>
+        <span class="sb-mid">The headline metric</span>
+        <span class="sb-caption">stays the objective. The lever is second.</span>
+      </div>
+    </div>
+    <p class="sb-punch" data-reveal>One sentence the audience can quote back.</p>
+  </div>
+</section>
+
+<!-- 4 · PINNED HORIZONTAL WALK ------------------------------------------
+     Four panels, four screens of scroll, one pin. Arrow keys step through
+     the sub-steps, so it presents like four slides and reads like one.
+     Use it once per deck for the sequence that carries the argument.
+     -------------------------------------------------------------------- -->
+<section class="sb-slide sb-walk sb-c-deep" data-title="The walk">
+  <div class="sb-walk-vp">
+    <div class="sb-walk-track">
+
+      <div class="sb-walk-panel">
+        <div class="sb-walk-ghost" aria-hidden="true">01</div>
+        <div class="sb-inner">
+          <div class="sb-chips"><span class="sb-chip">How we scored it</span></div>
+          <h2>Impact against effort, both discounted by confidence.</h2>
+          <p class="sb-lead">Defend the drivers, not the decimals.</p>
+          <div class="sb-walk-prog">1 / 4 &middot; keep scrolling</div>
+        </div>
+      </div>
+
+      <div class="sb-walk-panel">
+        <div class="sb-walk-ghost" aria-hidden="true">P1</div>
+        <div class="sb-inner">
+          <div class="sb-chips"><span class="sb-chip sb-chip-action">P1 &middot; Start here</span></div>
+          <h2>The biggest time sink, plus one quick win.</h2>
+          <ul class="sb-list" style="color:var(--sb-muted)">
+            <li><b>First item.</b> The named risk, stated plainly.</li>
+            <li><b>Second item.</b> The dependency that gates it.</li>
+            <li><b>Third item.</b> Where build against buy is still open.</li>
+          </ul>
+          <div class="sb-walk-prog">2 / 4 &middot; keep scrolling</div>
+        </div>
+      </div>
+
+      <div class="sb-walk-panel">
+        <div class="sb-walk-ghost" aria-hidden="true">P2</div>
+        <div class="sb-inner">
+          <div class="sb-chips"><span class="sb-chip">P2 &middot; Foundational</span></div>
+          <h2>High impact, heavier integration. Phase in.</h2>
+          <p class="sb-lead">These ride the data layer as it lands.</p>
+          <div class="sb-walk-prog">3 / 4 &middot; keep scrolling</div>
+        </div>
+      </div>
+
+      <div class="sb-walk-panel">
+        <div class="sb-walk-ghost" aria-hidden="true">P3</div>
+        <div class="sb-inner">
+          <div class="sb-chips"><span class="sb-chip">P3 &middot; Later</span></div>
+          <h2>Real value, weaker linkage. Sequenced last on purpose.</h2>
+          <p class="sb-lead">Validated with practitioners before anything locks.</p>
+          <div class="sb-walk-prog">4 / 4 &middot; onward</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- 5 · ARCHITECTURE FLOW ------------------------------------------------ -->
+<section class="sb-slide sb-c-dark" data-title="The architecture">
+  <div class="sb-inner">
+    <div class="sb-kicker" data-reveal>Real and runnable</div>
+    <h2 data-reveal>One context layer. Two consumers.</h2>
+    <div class="sb-flow" data-reveal>
+      <div class="sb-flow-col">
+        <div class="sb-flow-box">Signal in</div>
+        <div class="sb-flow-box">Usage trends</div>
+        <div class="sb-flow-box">Tickets and notes</div>
+      </div>
+      <div class="sb-arrow" aria-hidden="true">&rarr;</div>
+      <div class="sb-flow-col">
+        <div class="sb-flow-box"><b>The substrate</b><span class="sb-caption">one file per entity, human readable</span></div>
+      </div>
+      <div class="sb-arrow" aria-hidden="true">&rarr;</div>
+      <div class="sb-flow-col">
+        <div class="sb-flow-box"><b>Synthesis surface</b></div>
+        <div class="sb-flow-box"><b>Document builder</b></div>
+      </div>
+    </div>
+    <span class="sb-caption" data-reveal>
+      Name what is mocked and what is real. A technical panel checks this first.
+    </span>
+  </div>
+</section>
+
+<!-- 6 · CLOSE ------------------------------------------------------------ -->
+<section class="sb-slide sb-c-deep" data-title="Close">
+  <div class="sb-inner">
+    <div class="sb-kicker" data-reveal>Working draft</div>
+    <h2 data-reveal>A hypothesis, not a recommendation.</h2>
+    <div class="sb-grid sb-g2">
+      <div class="sb-panel" data-reveal>
+        <h3>Caveats, said out loud</h3>
+        <ul class="sb-list">
+          <li>Which numbers are illustrative, and which are sourced.</li>
+          <li>What gets validated before anything locks.</li>
+          <li>Which decisions stay open, and until when.</li>
+        </ul>
+      </div>
+      <div class="sb-panel" data-reveal>
+        <h3>The format</h3>
+        <p>
+          Scroll like a page. Present like a deck: <span class="sb-kbd">&darr;</span>
+          <span class="sb-kbd">&uarr;</span> <span class="sb-kbd">space</span> step through,
+          including the walk. <span class="sb-kbd">f</span> for a true 16:9 viewport.
+          One offline file.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

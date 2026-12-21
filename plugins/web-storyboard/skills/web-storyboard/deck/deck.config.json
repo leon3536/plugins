@@ -1,0 +1,29 @@
+{
+  "title": "Web Storyboard",
+  "description": "A scroll-native web storyboard. Scrolls like a page, presents like a deck.",
+
+  "//tokens": "Point this at the host brand's token file. The placeholder has no brand in it.",
+  "tokens": "../assets/tokens.placeholder.css",
+
+  "//mode": "react bundles deck/app.jsx with React + GSAP. html inlines deck/slides.html and needs no dependencies.",
+  "mode": "react",
+  "jsx": "app.jsx",
+  "slides": "slides.html",
+
+  "//extraCss": "Optional per-deck overrides, appended last. null for none.",
+  "extraCss": null,
+
+  "//tools": "The buttons on every slide. true, false, or a list such as [\"fullscreen\", \"notes\"].",
+  "tools": true,
+
+  "//edits": "Optional. A JSON file of browser edits to build in. See references/tools.md.",
+  "edits": null,
+
+  "//fonts": "Leave empty for a genuinely offline file. A CDN <link> here breaks that.",
+  "fonts": "",
+
+  "out": "../dist/index.html",
+
+  "//expect": "Checked by smoke.mjs. Set these to the real counts once the deck is written.",
+  "expect": { "slides": 10, "walkPanels": 4 }
+}
