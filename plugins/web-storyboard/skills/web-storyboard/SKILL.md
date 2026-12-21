@@ -11,15 +11,15 @@ sequence. Every slide carries three translucent buttons: edit in place, full
 screen, and speaker notes. The output is static: no server, no network at
 runtime, opens from disk.
 
-**Check first:** `assets/tools.js` must exist in this skill's folder. If it does
-not, only SKILL.md was updated and the rest is still version 1. Say so, and get
-the full version 2 folder from https://github.com/leon3536/plugins before
-building.
+**Check first:** `references/polish.md` must exist in this skill's folder. If it
+does not, only SKILL.md was updated and the rest is an older version. Say so,
+and get the full folder from https://github.com/leon3536/plugins
+(`plugins/web-storyboard/skills/web-storyboard`) before building.
 
 ## Before anything else: get the brand
 
-**This skill ships no colours, no fonts, and no gradients.** Every visual value
-resolves through a `--sb-*` custom property supplied by the host. That is what
+**This skill ships no colours and no fonts.** Its gradients and textures are
+mixed from the host's own colours. Every visual value resolves through a `--sb-*` custom property supplied by the host. That is what
 makes one storyboard engine work for any brand, and it is not negotiable.
 
 Before building, resolve tokens in this order:
@@ -83,7 +83,7 @@ node scripts/build.mjs --config deck/deck.html.config.json
 ```
 
 That mode reads hand-written markup from `deck/slides.html`, needs no packages
-at all, and produces an 85 kB file instead of 415 kB. Both modes emit the same
+at all, and produces a 117 kB file instead of 449 kB. Both modes emit the same
 class names, so the same scripts verify either one and switching modes never
 means rewriting a deck.
 
